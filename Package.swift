@@ -15,7 +15,7 @@ let package = Package(
         // Red Alert's rules: board, ships, dice, cards, computer opponent. Foundation only.
         .target(name: "FleetCore"),
         // SwiftUI + SpriteKit front end.
-        .executableTarget(name: "RedAlertApp", dependencies: ["GameCore"]),
+        .executableTarget(name: "RedAlertApp", dependencies: ["GameCore", "FleetCore"]),
         .testTarget(name: "GameCoreTests", dependencies: ["GameCore"]),
         .testTarget(name: "FleetCoreTests", dependencies: ["FleetCore"])
     ]

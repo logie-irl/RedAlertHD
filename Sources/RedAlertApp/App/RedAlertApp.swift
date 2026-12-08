@@ -29,6 +29,8 @@ struct RedAlertMain: App {
 struct RootView: View {
     enum Screen { case menu, battles, saves, skirmish, campaign, editor, settings }
     @State private var game: GameViewModel?
+    /// A fleet battle on the new rules, when one is being played.
+    @State private var fleet: FleetViewModel?
     @State private var screen = Screen.menu
     @AppStorage(Palette.textScaleKey) private var textScale = 1.0
     /// The size the screen is currently drawn at; follows `textScale` a moment later.
@@ -49,7 +51,9 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if let game {
+        if let fleet {
+            FleetBattleView(vm: fleet) { self.fleet = nil }
+        } else if let game {
             BattleView(vm: game) {
                 // A finished campaign battle moves the front; either way the player returns to the map.
                 if let link = game.campaign, game.mode != .replay {
@@ -64,7 +68,8 @@ struct RootView: View {
             switch screen {
             case .menu:
                 MainMenuView(onStart: { self.game = $0 }, onChooseBattle: { screen = .battles },
-                             onSaves: { screen = .saves }, onSkirmish: { screen = .skirmish }, onCampaign: { screen = .campaign }, onEditor: { screen = .editor }, onSettings: { screen = .settings })
+                             onSaves: { screen = .saves }, onSkirmish: { screen = .skirmish }, onCampaign: { screen = .campaign }, onEditor: { screen = .editor }, onSettings: { screen = .settings },
+                             onFleet: { fleet = FleetViewModel.practice() })
             case .battles:
                 ScenarioSelectView(onStart: { screen = .menu; self.game = $0 }, onBack: { screen = .menu })
             case .settings:

@@ -63,6 +63,20 @@ Hard rules:
   images of the card faces. The site's page text has no costs (only the card image
   does), so they could not be checked here; awaiting a spot check on physical cards.
 
+### 2026-12-08: session 1, continued (first fleet screen)
+- `FleetCore` compiled first time on the Mac: 216 tests green, six computer-v-computer
+  games finished in 13 to 16 turns.
+- Version 0.3, **uncompiled**: `Sources/RedAlertApp/Fleet/` holds the new battle
+  screen (`FleetScene` star-field in SpriteKit, `FleetViewModel`, `FleetBattleView`)
+  and `StarfieldBackdrop` for the menu. These files import `FleetCore` only; never
+  import `GameCore` and `FleetCore` in the same file (type names would clash).
+- Main menu restyled: red title, star-field backdrop, one large entry "Fleet Battle"
+  (practice battle, person plays the Confederation along the bottom). The Great War
+  screens are reachable from a small dim row until they are replaced.
+- New app icon drawn by `Tools/app/make_icon.py` (original: a ship in a red hexagon).
+- Not on the fleet screen yet: zoom and pan, hover information, sound, saving,
+  hotseat, choice of side, the old Settings switches.
+
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
   text, campaign catalogue, tutorial, skirmish and editor.

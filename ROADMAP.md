@@ -7,11 +7,12 @@ that compiles, passes its tests and can be played.
 - Package, app, bundle id, data folders and titles renamed to Red Alert.
 - Still The Great War's rules and art underneath.
 
-## 0.2 — The rules as a new module (written, awaiting the first test run)
+## 0.2 — The rules as a new module (built: 216 tests green)
 - `FleetCore`: board, ships, dice, combat, red alerts, stars, space features, sector
   cards, a plain computer opponent. Tested on its own; the app still shows the old game.
 
-## 0.3 — The battle screen
+## 0.3 — The battle screen (written, awaiting the first build)
+- Also: red alert main menu with a star-field backdrop, and a new app icon.
 - A new star-field screen that plays `FleetCore`, with placeholder ships drawn in code.
 - Remove `GameCore` and the WWI screens once it works.
 

@@ -10,30 +10,38 @@ struct MainMenuView: View {
     var onCampaign: () -> Void = {}
     var onEditor: () -> Void = {}
     var onSettings: () -> Void = {}
+    var onFleet: () -> Void = {}
+
+    /// The colour of the alert lamps.
+    private static let alert = Color(red: 0.92, green: 0.22, blue: 0.20)
 
     var body: some View {
         ZStack {
             background
             HStack {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("RED ALERT").font(Palette.title(52)).foregroundStyle(Palette.accent)
-                    Text("Western Front Tactical Command · version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0 dev")").font(Palette.body(15)).foregroundStyle(Palette.dim)
+                    Text("RED ALERT").font(Palette.title(58)).foregroundStyle(MainMenuView.alert)
+                        .shadow(color: MainMenuView.alert.opacity(0.6), radius: 14)
+                    Text("Space Fleet Warfare · version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")").font(Palette.body(15)).foregroundStyle(Palette.dim)
                         .padding(.bottom, 26)
-                    // The ways to play, large.
-                    menuButton("Continue Battle", enabled: GameViewModel.loadAutosave() != nil) {
-                        if let s = GameViewModel.loadAutosave() { onStart(GameViewModel(restoring: s)) }
-                    }
-                    menuButton("Choose a Battle") { onChooseBattle() }
-                    menuButton("Skirmish") { onSkirmish() }
-                    menuButton("Historical Campaign") { onCampaign() }
+                    menuButton("Fleet Battle") { onFleet() }
+                    Text("A practice battle against the computer: nine units a side.").font(Palette.body(12)).foregroundStyle(Palette.dim)
 
-                    // Everything else: one quiet line.
-                    Rectangle().fill(Palette.accent.opacity(0.35)).frame(width: 320, height: 1).padding(.vertical, 12)
+                    Rectangle().fill(MainMenuView.alert.opacity(0.45)).frame(width: 320, height: 1).padding(.vertical, 12)
                     HStack(spacing: 26) {
-                        smallButton("Saved Battles") { onSaves() }
-                        smallButton("Editor") { onEditor() }
                         smallButton("Settings") { onSettings() }
                         smallButton("Quit") { NSApplication.shared.terminate(nil) }
+                    }
+
+                    // The screens inherited from The Great War, until the fleet versions replace them.
+                    Text("THE GREAT WAR (BEING REPLACED)").font(Palette.title(10)).foregroundStyle(Palette.dim.opacity(0.7))
+                        .padding(.top, 34)
+                    HStack(spacing: 18) {
+                        oldButton("Battles") { onChooseBattle() }
+                        oldButton("Skirmish") { onSkirmish() }
+                        oldButton("Campaign") { onCampaign() }
+                        oldButton("Editor") { onEditor() }
+                        oldButton("Saves") { onSaves() }
                     }
                 }
                 .padding(50)
@@ -42,9 +50,18 @@ struct MainMenuView: View {
         }
     }
 
+    private func oldButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(Palette.body(12)).foregroundStyle(Palette.dim)
+                .fixedSize()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var background: some View {
         ZStack {
-            MenuBackdrop()
+            StarfieldBackdrop()
             // Darken behind the menu so the text stays legible over the animation.
             LinearGradient(colors: [Color.black.opacity(0.7), Color.black.opacity(0.25), .clear],
                            startPoint: .leading, endPoint: .trailing)

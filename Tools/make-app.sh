@@ -2,11 +2,11 @@
 # Builds Red Alert as a real macOS app and installs it.
 # Personal use only: not for sale or distribution (see README).
 #   bash Tools/make-app.sh            build version 1.0 and install into /Applications
-#   VERSION=3.1 bash Tools/make-app.sh
+#   VERSION=0.3 bash Tools/make-app.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1}"
+VERSION="${VERSION:-0.3}"
 # A new build number every time: macOS caches an app's Info.plist against its build number, so
 # reusing one can leave the title screen showing an older version.
 BUILD="$(date +%Y%m%d%H%M)"

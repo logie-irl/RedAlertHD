@@ -11,10 +11,12 @@ drawn in code; rules are implemented from the owner's own copy of the game.
 
 ## Status
 
-Version 0.1: the project is a renamed copy of *The Great War* 3.0 and still plays
-that game's rules. The conversion to Red Alert's rules is described in
-[ROADMAP.md](ROADMAP.md); what the rulebook requires, and how much of it is built,
-is tracked in [RULES_IMPLEMENTATION.md](RULES_IMPLEMENTATION.md).
+Version 0.3. **Fleet Battle** on the main menu plays a practice battle against the
+computer on Red Alert's own rules (`Sources/FleetCore`): the 13 by 11 star-field,
+the nine core units, battle dice, red alerts, star tokens and the sector command
+cards. The tactic cards, the combat deck, objectives and fleet building are still to
+come; see [ROADMAP.md](ROADMAP.md) and [RULES_IMPLEMENTATION.md](RULES_IMPLEMENTATION.md).
+The screens inherited from *The Great War* are still present and will be removed.
 
 ## Build
 
@@ -22,7 +24,7 @@ is tracked in [RULES_IMPLEMENTATION.md](RULES_IMPLEMENTATION.md).
 cd ~/RedAlertHD
 swift build 2>&1 | grep -E "error|Build" | tail -40
 swift test 2>&1 | grep -E "error|failed|Executed" | tail -20
-VERSION=0.1 bash Tools/make-app.sh 2>&1 | grep -E "error|Build|Installed"
+VERSION=0.3 bash Tools/make-app.sh 2>&1 | grep -E "error|Build|Installed"
 ```
 
 The last command installs `Red Alert.app`. It is a separate app from The Great War,

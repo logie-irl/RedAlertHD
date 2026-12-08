@@ -9,7 +9,8 @@ Fleet Warfare* and all related rights belong to PSC Games and Richard Borg.
 | Sound effects | Synthesised in code at launch | Project-owned |
 | UI icons | Apple SF Symbols | Apple SF Symbols licence |
 | Fonts | Apple system fonts | Apple system font |
-| App icon | Inherited placeholder (to be replaced) | Project-owned |
+| App icon | Original: a ship in a red hexagon on a star-field, drawn by `Tools/app/make_icon.py` | Project-owned |
+| Fleet battle art (ships, star-field, asteroids, planets, debris, menu backdrop) | Drawn in code in `Sources/RedAlertApp/Fleet` | Project-owned |
 | Rules data (unit values, card effects) | Taken from the owner's copy of the game; wording is the project's own | Underlying game belongs to PSC Games / Richard Borg |
 
 Rulebook scenario layouts are transcribed from the owner's own rulebook for personal
