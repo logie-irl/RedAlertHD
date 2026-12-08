@@ -1,0 +1,290 @@
+{
+  "source": "commandsandcolors.net/redalert (fan reference site), read 2026-12-08; effects restated in the project's own words",
+  "note": "35 titles, 50 cards. starCost is null everywhere: the site does not give star costs; they must be read from the owner's cards. Copy counts are the unlabelled figure on each card page; they total exactly 50.",
+  "cards": [
+    {
+      "id": "ambush",
+      "title": "Ambush",
+      "copies": 2,
+      "starCost": null,
+      "timing": "opponentDeclaresCloseQuarters",
+      "effect": "Your defending unit battles first with 1 extra die. The attacker then fights only if it was not destroyed or made to retire. Your unit may not also battle back.",
+      "toConfirm": "Rulebook p.21: no pursuit for a unit acting through Ambush."
+    },
+    {
+      "id": "battle-back",
+      "title": "Battle Back",
+      "copies": 2,
+      "starCost": null,
+      "timing": "whenBattlingBack",
+      "effect": "The unit battles back for 1 star (in place of the usual 2) and rolls 1 extra die."
+    },
+    {
+      "id": "battle-fury",
+      "title": "Battle Fury",
+      "copies": 4,
+      "starCost": null,
+      "timing": "afterSuccessfulCloseQuarters",
+      "effect": "The ordered unit that just destroyed or drove off its target may pursue into the emptied hex and then make one bonus combat, close or ranged."
+    },
+    {
+      "id": "battle-plan",
+      "title": "Battle Plan",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Only with a Scout, Probe or Advance card: also order 1 unit in each of the two other sectors."
+    },
+    {
+      "id": "boarding-party",
+      "title": "Boarding Party",
+      "copies": 1,
+      "starCost": null,
+      "timing": "afterMovementEitherTurn",
+      "effect": "One of your cruiser units next to an enemy strike-class unit of 2 or more ships: each side rolls 3 dice plus 1 per ship in its own unit. If you roll more stars, one enemy ship joins your cruiser unit."
+    },
+    {
+      "id": "cap-fighter-second-wave",
+      "title": "Cap Fighter Second Wave",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Return up to 3 lost cap fighters to your units, never above a unit's starting number."
+    },
+    {
+      "id": "capital-ship-super-phaser",
+      "title": "Capital Ship Super Phaser",
+      "copies": 2,
+      "starCost": null,
+      "timing": "afterOwnCapitalCombatRoll",
+      "effect": "Each red alert that capital unit rolled also counts as 1 hit."
+    },
+    {
+      "id": "cloaking-device",
+      "title": "Cloaking Device",
+      "copies": 1,
+      "starCost": null,
+      "timing": "whenOrderingUnit",
+      "effect": "Place a cloak marker on the ordered unit. It may move up to 4 hexes and pass through units, or uncloak in place of moving. It cannot start a combat. Attacks on it roll only 1 die; a hit removes the cloak, and it cannot battle back against that attack. It still occupies its hex.",
+      "toConfirm": "How long the cloak lasts and what the cloaked unit may do on later turns: see the site's unofficial cloaking FAQ before building."
+    },
+    {
+      "id": "combat-card-espionage",
+      "title": "Combat Card Espionage",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Take up to 3 combat cards at random from the opponent's hand, return one to them and discard the rest."
+    },
+    {
+      "id": "counter-intelligence",
+      "title": "Counter Intelligence",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Take one card of your choice from the combat discard pile into your hand; it may be played this turn or kept. If nothing there is wanted, keep this card."
+    },
+    {
+      "id": "evasive-manoeuvres",
+      "title": "Evasive Manoeuvres",
+      "copies": 1,
+      "starCost": null,
+      "timing": "afterOpponentCombatRoll",
+      "effect": "Ignore every blast in that roll."
+    },
+    {
+      "id": "fighter-evade",
+      "title": "Fighter Evade",
+      "copies": 1,
+      "starCost": null,
+      "timing": "opponentDeclaresCombat",
+      "effect": "Your targeted fighter unit retires up to 3 hexes, passing through friendly units and passable features. The attacking unit may not battle this turn. Not against a battle back."
+    },
+    {
+      "id": "fighter-swarm",
+      "title": "Fighter Swarm",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombat",
+      "effect": "Ordered fighter units in two or more hexes attack the same enemy together, rolling all their dice as one attack.",
+      "toConfirm": "Interaction with First Strike, Ambush and Battle Back is discussed on the site (unofficial)."
+    },
+    {
+      "id": "fire-torpedoes",
+      "title": "Fire Torpedoes",
+      "copies": 2,
+      "starCost": null,
+      "timing": "ownRangedCombat",
+      "effect": "One ordered unit, not a fighter, rolls 2 extra dice in a ranged combat."
+    },
+    {
+      "id": "full-impulse",
+      "title": "Full Impulse",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Every ordered unit may move 1 hex further than its normal movement."
+    },
+    {
+      "id": "hold-your-fire",
+      "title": "Hold Your Fire",
+      "copies": 2,
+      "starCost": null,
+      "timing": "opponentDeclaresCombat",
+      "effect": "Roll 3 dice. If at least one star shows, the combat does not happen and you give the opponent that many stars. Fails if you cannot pay them."
+    },
+    {
+      "id": "improved-logistics",
+      "title": "Improved Logistics",
+      "copies": 2,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Collect 5 stars before ordering units."
+    },
+    {
+      "id": "light-speed",
+      "title": "Light Speed",
+      "copies": 2,
+      "starCost": null,
+      "timing": "whenOrderingUnit",
+      "effect": "One ordered unit may move up to 5 hexes. It may not combat this turn."
+    },
+    {
+      "id": "lock-on-target-flagship",
+      "title": "Lock On Target Flagship",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombatRoll",
+      "effect": "An ordered unit attacking a flagship rolls 1 extra die."
+    },
+    {
+      "id": "lock-on-target-battleship",
+      "title": "Lock On Target Battleship",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombatRoll",
+      "effect": "An ordered unit attacking a battleship unit rolls 1 extra die."
+    },
+    {
+      "id": "lock-on-target-cruiser",
+      "title": "Lock On Target Cruiser",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombatRoll",
+      "effect": "An ordered unit attacking a cruiser unit rolls 1 extra die."
+    },
+    {
+      "id": "lock-on-target-destroyer",
+      "title": "Lock On Target Destroyer",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombatRoll",
+      "effect": "An ordered unit attacking a destroyer unit rolls 1 extra die."
+    },
+    {
+      "id": "lock-on-target-fighter",
+      "title": "Lock On Target Fighter",
+      "copies": 1,
+      "starCost": null,
+      "timing": "ownCombatRoll",
+      "effect": "An ordered unit attacking a fighter unit rolls 1 extra die."
+    },
+    {
+      "id": "order-flagship",
+      "title": "Order Flagship",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Also order your flagship, wherever it is; it may move 1 extra hex. Bonuses from the command card do not apply to it."
+    },
+    {
+      "id": "order-battleship",
+      "title": "Order Battleship",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Also order one battleship unit in any sector. Bonuses from the command card do not apply to it."
+    },
+    {
+      "id": "order-cruiser",
+      "title": "Order Cruiser",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Also order one cruiser unit in any sector. Bonuses from the command card do not apply to it."
+    },
+    {
+      "id": "order-destroyer",
+      "title": "Order Destroyer",
+      "copies": 1,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "Also order one destroyer unit in any sector. Bonuses from the command card do not apply to it."
+    },
+    {
+      "id": "phase-interception",
+      "title": "Phase Interception",
+      "copies": 2,
+      "starCost": null,
+      "timing": "afterOpponentMovement",
+      "effect": "Before the opponent's combat phase, one of your units makes a close-quarters combat. The opponent may not play a combat card on it or battle back."
+    },
+    {
+      "id": "phaser-broadside",
+      "title": "Phaser Broadside",
+      "copies": 2,
+      "starCost": null,
+      "timing": "ownCloseQuartersCombat",
+      "effect": "One ordered unit, not a fighter, rolls 2 extra dice at close quarters."
+    },
+    {
+      "id": "simultaneous-battle",
+      "title": "Simultaneous Battle",
+      "copies": 1,
+      "starCost": null,
+      "timing": "opponentDeclaresCombat",
+      "effect": "Both units roll their combat dice at the same time; hits and red alerts are then applied to both."
+    },
+    {
+      "id": "superior-engineers",
+      "title": "Superior Engineers",
+      "copies": 2,
+      "starCost": null,
+      "timing": "afterOpponentCombatRoll",
+      "effect": "All red alerts in that roll are resolved and your unit need not retire. Fighter units must still retire."
+    },
+    {
+      "id": "transmission-jam",
+      "title": "Transmission Jam",
+      "copies": 1,
+      "starCost": null,
+      "timing": "opponentPlaysCommandCard",
+      "effect": "The opponent's command card orders only 1 unit, unless they roll a star on one die, in which case all its orders go through."
+    },
+    {
+      "id": "trouble-with-parasites",
+      "title": "Trouble with Parasites",
+      "copies": 2,
+      "starCost": null,
+      "timing": "withCommandCard",
+      "effect": "The opponent discards down to 2 stars."
+    },
+    {
+      "id": "warp-attack",
+      "title": "Warp Attack",
+      "copies": 2,
+      "starCost": null,
+      "timing": "whenOrderingUnit",
+      "effect": "The ordered unit may move up to 3 hexes and then fight at close quarters with its normal dice. No ranged combat."
+    },
+    {
+      "id": "warp-escape",
+      "title": "Warp Escape",
+      "copies": 1,
+      "starCost": null,
+      "timing": "opponentDeclaresCloseQuarters",
+      "effect": "Your targeted unit is moved to an empty baseline hex in the same sector and the attacker may not battle this turn. Not against a battle back.",
+      "toConfirm": "Own baseline is assumed (a playtester says so on the site; the card does not)."
+    }
+  ]
+}

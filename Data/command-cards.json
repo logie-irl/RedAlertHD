@@ -1,0 +1,314 @@
+{
+  "source": "commandsandcolors.net/redalert (fan reference site), read 2026-12-08; effects restated in the project's own words",
+  "note": "30 titles, 60 cards. 'kind' (sector or tactic) is inferred; the site does not state it. Copy counts are the unlabelled figure on each card page; they total exactly 60.",
+  "cards": [
+    {
+      "id": "probe-left-wing",
+      "title": "Probe Left Wing",
+      "kind": "sector",
+      "copies": 3,
+      "orders": {
+        "left": 2
+      }
+    },
+    {
+      "id": "probe-centre",
+      "title": "Probe Centre",
+      "kind": "sector",
+      "copies": 4,
+      "orders": {
+        "centre": 2
+      }
+    },
+    {
+      "id": "probe-right-wing",
+      "title": "Probe Right Wing",
+      "kind": "sector",
+      "copies": 3,
+      "orders": {
+        "right": 2
+      }
+    },
+    {
+      "id": "advance-left-wing",
+      "title": "Advance Left Wing",
+      "kind": "sector",
+      "copies": 3,
+      "orders": {
+        "left": 3
+      }
+    },
+    {
+      "id": "advance-centre",
+      "title": "Advance Centre",
+      "kind": "sector",
+      "copies": 4,
+      "orders": {
+        "centre": 3
+      }
+    },
+    {
+      "id": "advance-right-wing",
+      "title": "Advance Right Wing",
+      "kind": "sector",
+      "copies": 3,
+      "orders": {
+        "right": 3
+      }
+    },
+    {
+      "id": "assault-left-wing",
+      "title": "Assault Left Wing",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "left": 4
+      }
+    },
+    {
+      "id": "assault-centre",
+      "title": "Assault Centre",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "centre": 4
+      }
+    },
+    {
+      "id": "assault-right-wing",
+      "title": "Assault Right Wing",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "right": 4
+      }
+    },
+    {
+      "id": "scout",
+      "title": "Scout",
+      "kind": "sector",
+      "copies": 3,
+      "orders": {
+        "any": 1
+      },
+      "effect": "Take 2 stars at the start of the turn. At the end of the turn draw two command cards, keep one, discard the other."
+    },
+    {
+      "id": "recon-in-force",
+      "title": "Recon in Force",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "left": 1,
+        "centre": 1,
+        "right": 1
+      }
+    },
+    {
+      "id": "forward",
+      "title": "Forward",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "left": 2,
+        "centre": 2,
+        "right": 2
+      }
+    },
+    {
+      "id": "outflanked",
+      "title": "Outflanked",
+      "kind": "sector",
+      "copies": 2,
+      "orders": {
+        "left": 2,
+        "right": 2
+      },
+      "toConfirm": "The site's wording could mean 2 units on each wing or 2 in total; taken as 2 on each wing, as in other games of the family."
+    },
+    {
+      "id": "echelon-left",
+      "title": "Echelon Left",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "left": 2,
+        "centre": 1
+      }
+    },
+    {
+      "id": "echelon-right",
+      "title": "Echelon Right",
+      "kind": "sector",
+      "copies": 4,
+      "orders": {
+        "centre": 1,
+        "right": 2
+      }
+    },
+    {
+      "id": "coordinated-advance",
+      "title": "Coordinated Advance",
+      "kind": "sector",
+      "copies": 1,
+      "orders": {
+        "left": 1,
+        "centre": 2,
+        "right": 1
+      }
+    },
+    {
+      "id": "battle-line",
+      "title": "Battle Line",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "rule": "line"
+      },
+      "effect": "Orders every unit in one unbroken line of adjacent hexes, across any sectors. Ordered units may move only 1 hex."
+    },
+    {
+      "id": "command-vessel",
+      "title": "Command Vessel",
+      "kind": "tactic",
+      "copies": 3,
+      "orders": {
+        "rule": "flagshipGroup",
+        "max": 4,
+        "fallbackAny": 1
+      },
+      "effect": "Orders the flagship and up to 4 units in a chain of adjacent hexes linked to it. With no flagship, orders 1 unit of choice."
+    },
+    {
+      "id": "counter-attack",
+      "title": "Counter-Attack",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "rule": "copyOpponent"
+      },
+      "effect": "Acts as a copy of the command card the opponent played last turn, with left and right wings swapped."
+    },
+    {
+      "id": "direct-from-star-base",
+      "title": "Direct from Star Base",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "rule": "perStarSpent"
+      },
+      "effect": "Orders 1 unit for each star spent. No stars are collected from combat rolls this turn."
+    },
+    {
+      "id": "first-strike",
+      "title": "First Strike",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "rule": "reaction"
+      },
+      "effect": "Played in the opponent's turn when a close-quarters combat is declared, before the dice. The defender battles first; the attacker then fights only if it survived and did not retire. The player draws a replacement command card at the end of that turn.",
+      "toConfirm": "Rulebook p.21: a unit ordered by First Strike may not pursue."
+    },
+    {
+      "id": "im-in-command",
+      "title": "I'm in Command",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "rule": "rollPerCard"
+      },
+      "effect": "Roll one die per command card held, this one included. Each class symbol orders one unit of that class; a blast orders any one unit; each star gives 2 stars. Ordered units roll 1 extra combat die. Before drawing, both decks are reshuffled together with their discards."
+    },
+    {
+      "id": "light-speed",
+      "title": "Light Speed",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "any": 4,
+        "upTo": true
+      },
+      "effect": "Ordered units may move up to 5 hexes and may pass through friendly units. They may not combat."
+    },
+    {
+      "id": "light-up-the-stars",
+      "title": "Light Up the Stars",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "any": 3,
+        "upTo": true
+      },
+      "effect": "Only units not adjacent to an enemy. They do not move and make two ranged combats, each resolved separately. A unit made to retire by a battle back after its first shot loses the second."
+    },
+    {
+      "id": "move-combat-move",
+      "title": "Move, Combat, Move",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "class": "fighter",
+        "count": 3,
+        "upTo": true,
+        "fallbackAny": 1
+      },
+      "effect": "Each ordered fighter unit may move, combat, then move again. Before the second move the enemy may fire back: only the fighter symbol hits and red alerts are ignored.",
+      "toConfirm": "Whether the fire-back is free or costs stars is not clear from the site."
+    },
+    {
+      "id": "order-capital-ships",
+      "title": "Order Capital Ships",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "class": "capital",
+        "count": "commandCardsInHand",
+        "fallbackAny": 1
+      }
+    },
+    {
+      "id": "order-fighter-ships",
+      "title": "Order Fighter Ships",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "class": "fighter",
+        "count": "commandCardsInHand",
+        "fallbackAny": 1
+      }
+    },
+    {
+      "id": "order-strike-ships",
+      "title": "Order Strike Ships",
+      "kind": "tactic",
+      "copies": 3,
+      "orders": {
+        "class": "strike",
+        "count": "commandCardsInHand",
+        "fallbackAny": 1
+      }
+    },
+    {
+      "id": "point-blank",
+      "title": "Point Blank",
+      "kind": "tactic",
+      "copies": 1,
+      "orders": {
+        "rule": "allAdjacentToEnemy"
+      },
+      "effect": "Orders every unit adjacent to an enemy. They may not move or use ranged combat and roll 2 extra dice at close quarters (fighters get no extra dice). Pursuit and bonus combat use normal dice."
+    },
+    {
+      "id": "warp-charge",
+      "title": "Warp Charge",
+      "kind": "tactic",
+      "copies": 2,
+      "orders": {
+        "any": 3,
+        "upTo": true
+      },
+      "effect": "Ordered units may move up to 3 hexes and roll 1 extra die at close quarters. No ranged combat. Pursuit and bonus combat use normal dice."
+    }
+  ]
+}

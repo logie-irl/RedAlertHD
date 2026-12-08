@@ -1,0 +1,156 @@
+{
+  "source": "commandsandcolors.net/redalert (fan reference site), read 2026-12-08; effects restated in the project's own words",
+  "note": "12 cards. Each card's points re-added from the unit costs on the owner's unit chart; all 12 agree with the printed totals.",
+  "taskForces": [
+    {
+      "number": 1,
+      "units": {
+        "flagship": 1,
+        "battleship": 1,
+        "cruiser": 2,
+        "destroyer": 2,
+        "fighter": 3
+      },
+      "points": 98,
+      "supportPoints": 2
+    },
+    {
+      "number": 2,
+      "units": {
+        "flagship": 1,
+        "battleship": 2,
+        "cruiser": 2,
+        "destroyer": 1,
+        "fighter": 1
+      },
+      "points": 98,
+      "supportPoints": 2
+    },
+    {
+      "number": 3,
+      "units": {
+        "flagship": 1,
+        "cruiser": 3,
+        "destroyer": 3,
+        "fighter": 1,
+        "heavyFighter": 1
+      },
+      "points": 99,
+      "supportPoints": 1
+    },
+    {
+      "number": 4,
+      "units": {
+        "flagship": 1,
+        "cruiser": 4,
+        "destroyer": 2,
+        "fighter": 1,
+        "heavyFighter": 1
+      },
+      "points": 100,
+      "supportPoints": 0
+    },
+    {
+      "number": 5,
+      "units": {
+        "flagship": 1,
+        "battleship": 2,
+        "destroyer": 3,
+        "fighter": 2
+      },
+      "points": 100,
+      "supportPoints": 0
+    },
+    {
+      "number": 6,
+      "units": {
+        "flagship": 1,
+        "battleship": 1,
+        "heavyCruiser": 1,
+        "cruiser": 1,
+        "destroyer": 1,
+        "fighter": 4
+      },
+      "points": 97,
+      "supportPoints": 3
+    },
+    {
+      "number": 7,
+      "units": {
+        "flagship": 1,
+        "battleship": 1,
+        "heavyCruiser": 1,
+        "cruiser": 1,
+        "heavyDestroyer": 1,
+        "destroyer": 1,
+        "fighter": 1
+      },
+      "points": 100,
+      "supportPoints": 0
+    },
+    {
+      "number": 8,
+      "units": {
+        "flagship": 1,
+        "heavyCruiser": 1,
+        "cruiser": 2,
+        "heavyDestroyer": 1,
+        "destroyer": 1,
+        "fighter": 2
+      },
+      "points": 97,
+      "supportPoints": 3
+    },
+    {
+      "number": 9,
+      "units": {
+        "flagship": 1,
+        "cruiser": 2,
+        "heavyDestroyer": 1,
+        "destroyer": 2,
+        "fighter": 1,
+        "heavyFighter": 2
+      },
+      "points": 99,
+      "supportPoints": 1
+    },
+    {
+      "number": 10,
+      "units": {
+        "flagship": 1,
+        "heavyBattleship": 1,
+        "cruiser": 1,
+        "destroyer": 3,
+        "fighter": 2
+      },
+      "points": 98,
+      "supportPoints": 2
+    },
+    {
+      "number": 11,
+      "units": {
+        "flagship": 1,
+        "heavyBattleship": 1,
+        "battleship": 1,
+        "cruiser": 1,
+        "destroyer": 1,
+        "fighter": 3
+      },
+      "points": 100,
+      "supportPoints": 0
+    },
+    {
+      "number": 12,
+      "units": {
+        "flagship": 1,
+        "heavyBattleship": 1,
+        "heavyCruiser": 1,
+        "cruiser": 1,
+        "heavyDestroyer": 1,
+        "fighter": 2
+      },
+      "points": 99,
+      "supportPoints": 1
+    }
+  ]
+}

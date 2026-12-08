@@ -34,7 +34,7 @@ that compiles, passes its tests and can be played.
 
 ## 0.5 — The decks
 - Command deck (60) and combat deck (50) as data files, effects in my own words.
-- Needs the copy count of each card from the owner's decks.
+- Card data is in `Data/`. Needs the star cost of each combat card from the owner's cards.
 
 ## 0.6 — Fleets
 - Task force cards, buying support vessels, hidden deployment.

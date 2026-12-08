@@ -135,12 +135,32 @@ The Great War's rules.
 - ☐ Hidden deployment: unit markers placed face down under faction markers, one at
   a time and simultaneously; leftovers go adjacent, higher card number first.
 
-## Not in the rulebook — still needed
-1. **Card effects.** The rulebook names a few cards but lists none. The reference
-   site commandsandcolors.net/redalert lists 30 command titles and 35 combat titles
-   with a page each, and the 12 task force cards. To be read card by card at step 0.5.
-2. **Copies of each card** (60 command, 50 combat). Needed from the owner's decks.
-3. **Light speed** movement is mentioned (p.23) but defined only on cards.
+## Cards and task forces (reference site)
+Read on 2026-12-08 from commandsandcolors.net/redalert, one page per card, and
+stored in my own words in `Data/`:
+- ☐ `Data/command-cards.json` — 30 titles, 60 cards. Copy counts total exactly 60.
+- ☐ `Data/combat-cards.json` — 35 titles, 50 cards. Copy counts total exactly 50.
+- ☐ `Data/task-forces.json` — 12 task forces; every total re-added from the unit
+  costs on the owner's chart and all 12 agree.
+- Light speed (mentioned on RB p.23) is a 5-hex move with no combat, granted by a
+  command card (up to 4 units, may pass through friends) and a combat card (1 unit).
+
+## Still needed from the owner's cards
+1. **Star cost of each combat card.** The site does not give them.
+2. A check of the entries marked `toConfirm` in the data files: Outflanked's
+   count, the fire-back in Move, Combat, Move, how long a cloak lasts, and which
+   baseline Warp Escape uses.
+
+## Escalation space features (reference site, for later)
+- Meteor storm: tiles enter on the first player's left on a three-dice roll at the
+  start of each turn and cross the board along a row at a printed speed. A meteor
+  entering a unit's hex marks it with a red alert (a hit if already marked); a
+  storm also rolls 2 dice against it. Impassable to units, blocks line of sight,
+  can be shot down for points.
+- Space rift: six numbered hexes that drift on doubles and triples at the start of
+  each turn, carrying units with them; a unit on the rift may be flung to a random
+  hex; a unit on one rift hex may jump to another for 1 movement. Ranged attacks
+  into it roll one die fewer; blocks line of sight; no disregarding red alerts.
 
 ## Unclear in the rulebook — my reading, to confirm
 1. A unit on an asteroid or planet hex can never disregard a red alert, whether by

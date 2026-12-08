@@ -40,7 +40,14 @@ Hard rules:
   (`RedAlertApp`), bundle id (`com.logie-irl.RedAlert`), Application Support folder,
   window and menu titles. **Not yet compiled.** Rules and art underneath are still
   The Great War's; `Tools/sim` and the poppy app icon are leftovers to replace.
-- The Mac folder and GitHub repository did not exist yet at the end of this entry.
+- Read every command card (30 pages), combat card (35) and task force card (12) on
+  the reference site, plus its space feature pages, at the owner's request. Stored
+  as `Data/*.json` in the project's own words. Copy counts were the unlabelled bold
+  figure on each page: they total 60 and 50 exactly, which is how they were
+  identified. **Combat card star costs are not on the site** (all `null`).
+- The site's fetch limit allows about three pages at a time.
+- GitHub repository: https://github.com/logie-irl/RedAlertHD (created by the owner).
+  The Mac folder did not exist yet at the end of this entry.
 
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
