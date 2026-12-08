@@ -78,6 +78,18 @@ Hard rules:
 - Not on the fleet screen yet: zoom and pan, hover information, sound, saving,
   hotseat, choice of side, the old Settings switches.
 
+### 2026-12-08: session 1, continued (cards)
+- Version 0.4, **uncompiled**: the tactic command cards (all but First Strike) and
+  the first 21 combat card titles, in `FleetCore` (`Cards.swift`, `CombatCards.swift`,
+  `Engine.swift`), with the computer opponent and the battle screen updated.
+- How the card rules are wired: `CommandKind.turnRules` (a `TurnRules` value) bends
+  movement and combat for the units a card orders; `FleetEngine.rules(for:in:)`,
+  `canMove`, `canAttack`, `fullImpulseUseful` are the single places to ask.
+  `kindInPlay` is what the card acts as (Counter-Attack copies). Combat cards go
+  through `payCombat` (cost, discard, one per side per turn).
+- Still to do in the decks: First Strike and the 14 reaction / choice combat cards
+  (they need a decision window before and after the roll).
+
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
   text, campaign catalogue, tutorial, skirmish and editor.

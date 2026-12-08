@@ -34,6 +34,7 @@ struct FleetBattleView: View {
                     promptPanel
                     decisionPanel
                     handPanel
+                    combatPanel
                     unitPanel
                     dicePanel
                     logPanel
@@ -112,13 +113,21 @@ struct FleetBattleView: View {
                     if let r = vm.retreat {
                         if r.canDisregard { actionButton("Disregard (flagship nearby)") { vm.send(.disregard) } }
                         if r.canEngineer { actionButton("Engineering repair (2 ★)") { vm.send(.engineer) } }
+                        if r.unit.shipClass != .fighter, FleetEngine.canPlay(.superiorEngineers, vm.human, in: vm.state),
+                           let card = vm.combatHand.first(where: { $0.kind == .superiorEngineers }) {
+                            actionButton("Superior Engineers card (2 ★): stay put") { vm.send(.playCombat(card: card.id, unit: nil)) }
+                        }
                         if r.paths == [[]] { actionButton("No way back: take the losses") { vm.send(.retire(path: [])) } }
                     }
                 case .battleBack:
-                    actionButton("Battle back (2 ★)") { vm.send(.battleBack(true)) }
+                    if FleetEngine.canPlay(.battleBack, vm.human, in: vm.state), vm.state.starCount(vm.human) >= 1,
+                       let card = vm.combatHand.first(where: { $0.kind == .battleBack }) {
+                        actionButton("Battle back with the card (1 ★, +1 die)") { vm.send(.battleBackWith(card.id)) }
+                    }
+                    actionButton("Battle back (2 ★)", enabled: vm.state.starCount(vm.human) >= 2) { vm.send(.battleBack(true)) }
                     actionButton("Hold fire") { vm.send(.battleBack(false)) }
                 case .pursuit:
-                    actionButton("Pursue (2 ★)") { vm.send(.pursue(true)) }
+                    actionButton("Pursue and fight again") { vm.send(.pursue(true)) }
                     actionButton("Stay") { vm.send(.pursue(false)) }
                 case .keepCard(let cards):
                     ForEach(cards) { card in
@@ -162,6 +171,43 @@ struct FleetBattleView: View {
         }
     }
 
+    private func combatRow(_ card: CombatCard) -> some View {
+        let picked = vm.selectedCombat == card.id
+        return Button(action: { vm.selectCombat(card.id) }) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(card.kind.title).font(Palette.title(12)).foregroundStyle(picked ? Color.white : Palette.text)
+                    Spacer()
+                    Text("★ \(card.kind.starCost)").font(Palette.title(11)).foregroundStyle(Color.yellow)
+                }
+                Text(card.kind.summary).font(Palette.body(11)).foregroundStyle(Palette.dim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(picked ? Color.yellow.opacity(0.22) : Color.white.opacity(0.05))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(picked ? Color.yellow.opacity(0.8) : Color.white.opacity(0.12), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var combatPanel: some View {
+        if !vm.combatHand.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("COMBAT CARDS").font(Palette.title(11)).foregroundStyle(Palette.dim)
+                ForEach(vm.combatHand) { card in combatRow(card) }
+                if vm.pickedCombat != nil {
+                    Text(vm.combatHint).font(Palette.body(11)).foregroundStyle(Palette.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if vm.canPlayPickedCombat {
+                        actionButton("Play combat card") { vm.playPickedCombat() }
+                    }
+                }
+            }
+        }
+    }
+
     @ViewBuilder private var unitPanel: some View {
         if let u = vm.selected {
             VStack(alignment: .leading, spacing: 5) {
@@ -171,7 +217,7 @@ struct FleetBattleView: View {
                 Text("Dice by range: " + u.type.diceByRange.map { String($0) }.joined(separator: "-")
                      + (u.type == .flagship ? "  (+\(u.capFighters) at close quarters)" : ""))
                     .font(Palette.body(11)).foregroundStyle(Palette.dim)
-                if vm.humanToAct && vm.state.phase == .action && !vm.state.battleStarted {
+                if vm.humanToAct && FleetEngine.canMove(u, in: vm.state) && FleetEngine.fullImpulseUseful(u, in: vm.state) {
                     actionButton(vm.fullImpulse ? "Full impulse: ON (2 ★, +1 hex)" : "Full impulse: off",
                                  enabled: vm.state.starCount(vm.human) >= 2) { vm.toggleFullImpulse() }
                 }
@@ -240,10 +286,15 @@ struct FleetBattleView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 6) {
-            actionButton("End turn", enabled: vm.humanToAct && vm.state.pending == nil
-                         && (vm.state.phase == .action || vm.state.phase == .order)) { vm.endTurn() }
-                .keyboardShortcut("e", modifiers: [])
+        let ready = vm.humanToAct && vm.state.pending == nil
+            && (vm.state.phase == .action || vm.state.phase == .order)
+        return VStack(spacing: 6) {
+            Text("END TURN").font(Palette.title(10)).foregroundStyle(Palette.dim)
+            HStack(spacing: 6) {
+                actionButton("Take 2 ★", enabled: ready) { vm.endTurn(drawCombat: false) }
+                    .keyboardShortcut("e", modifiers: [])
+                actionButton("1 ★ + combat card", enabled: ready) { vm.endTurn(drawCombat: true) }
+            }
             Button(action: onExit) {
                 Text("MAIN MENU").font(Palette.title(11)).foregroundStyle(Palette.dim)
             }

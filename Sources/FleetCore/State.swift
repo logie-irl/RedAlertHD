@@ -19,6 +19,8 @@ public struct Engagement: Codable, Equatable, Sendable {
     public var redAlerts: Int
     /// True once the target has been destroyed or has left its hex.
     public var vacated: Bool
+    /// Dice added by a combat card.
+    public var extraDice: Int
 
     public init(attacker: Int, defender: Int, closeQuarters: Bool, kind: EngagementKind, defenderHex: Hex) {
         self.attacker = attacker
@@ -28,6 +30,7 @@ public struct Engagement: Codable, Equatable, Sendable {
         self.defenderHex = defenderHex
         self.redAlerts = 0
         self.vacated = false
+        self.extraDice = 0
     }
 }
 
@@ -57,7 +60,17 @@ public enum FleetCommand: Codable, Equatable, Sendable {
     case battleBack(Bool)
     case pursue(Bool)
     case keep(String)
+    /// End the turn taking two stars.
     case endTurn
+    /// Play a combat card: with the command card, on a unit, or in answer to a red alert.
+    case playCombat(card: String, unit: Int?)
+    /// Attack with a combat card that adds dice.
+    case attackWith(unit: Int, target: Int, card: String)
+    /// Battle back using the Battle Back card.
+    case battleBackWith(String)
+    /// End the turn: either two stars, or one star and a combat card; first, optionally, turn in
+    /// one combat card for a star (only if none was played this turn).
+    case endTurnWith(drawCombat: Bool, discard: String?)
 }
 
 public struct AttackReport: Equatable, Sendable {
@@ -93,6 +106,10 @@ public enum FleetEvent: Equatable, Sendable {
     case retired(unit: Int, from: Hex, path: [Hex], blocked: Int)
     case pursued(unit: Int, to: Hex)
     case cardDrawn(Faction)
+    /// The dice rolled for I'm in Command.
+    case commandRoll(Faction, [DieFace])
+    case combatPlayed(Faction, CombatCard)
+    case combatDrawn(Faction)
     case turnEnded(next: Faction)
     case victory(Faction)
 }
@@ -100,7 +117,7 @@ public enum FleetEvent: Equatable, Sendable {
 public enum FleetError: Error, Equatable, Sendable {
     case gameOver, wrongPhase, decisionPending, nothingPending, illegalResponse
     case noSuchCard, noSuchUnit, cannotOrder, cannotMove, cannotAttack
-    case notEnoughStars, illegalRetreat
+    case notEnoughStars, illegalRetreat, cannotPlayCard
 }
 
 public struct FleetState: Codable, Sendable {
@@ -142,6 +159,36 @@ public struct FleetState: Codable, Sendable {
     public var battleStarted: Bool
     public var pending: Pending?
 
+    // The card in play.
+    /// What a Counter-Attack is acting as.
+    public var effective: CommandKind?
+    /// Counter-Attack swaps the wings.
+    public var mirrored: Bool
+    /// The last command each side played (what it acted as), keyed by faction raw value.
+    public var lastCommand: [String: CommandKind]
+    /// I'm in Command: orders rolled, keyed by class raw value, plus "any".
+    public var allowance: [String: Int]
+    /// Direct from Star Base: no stars from combat rolls this turn.
+    public var noStarGain: Bool
+    /// Move, Combat, Move: units that have made their second move.
+    public var secondMoves: [Int]
+
+    // Combat cards.
+    public var combatDeck: [CombatCard]
+    public var combatDiscard: [CombatCard]
+    public var combatHands: [String: [CombatCard]]
+    /// Factions (raw values) that have played a combat card this turn.
+    public var combatPlayed: [String]
+    public var extraOrderTypes: [ShipType]
+    /// Units ordered by an Order combat card: no command card bonus or restriction.
+    public var extraOrdered: [Int]
+    public var flagshipBoost: Int?
+    public var battlePlan: Bool
+    public var fullImpulseAll: Bool
+    public var lightSpeedUnits: [Int]
+    public var warpAttackUnits: [Int]
+    public var drawCombatAtEnd: Bool
+
     public var history: [FleetCommand]
 
     public init(scenarioName: String, board: Board, units: [FleetUnit], active: Faction, rng: FleetRNG,
@@ -175,10 +222,31 @@ public struct FleetState: Codable, Sendable {
         self.bonus = nil
         self.battleStarted = false
         self.pending = nil
+        self.effective = nil
+        self.mirrored = false
+        self.lastCommand = [:]
+        self.allowance = [:]
+        self.noStarGain = false
+        self.secondMoves = []
+        self.combatDeck = []
+        self.combatDiscard = []
+        self.combatHands = [:]
+        self.combatPlayed = []
+        self.extraOrderTypes = []
+        self.extraOrdered = []
+        self.flagshipBoost = nil
+        self.battlePlan = false
+        self.fullImpulseAll = false
+        self.lightSpeedUnits = []
+        self.warpAttackUnits = []
+        self.drawCombatAtEnd = false
         self.history = []
     }
 
     public func hand(_ f: Faction) -> [CommandCard] { hands[f.rawValue] ?? [] }
+    public func combatHand(_ f: Faction) -> [CombatCard] { combatHands[f.rawValue] ?? [] }
+    /// What the card in play acts as (a Counter-Attack acts as the card it copies).
+    public var kindInPlay: CommandKind? { effective ?? played?.kind }
     public func starCount(_ f: Faction) -> Int { stars[f.rawValue] ?? 0 }
     public func score(_ f: Faction) -> Int { points[f.rawValue] ?? 0 }
     public func killCount(_ f: Faction) -> Int { kills[f.rawValue] ?? 0 }
@@ -298,6 +366,8 @@ public struct FleetScenario: Codable, Equatable, Sendable {
             victoryPoints: 15,
             unitLimit: 8,
             firstPlayer: .confederation,
+            commonwealth: FleetAssets(commandCards: 5, combatCards: 2, stars: 4),
+            confederation: FleetAssets(commandCards: 5, combatCards: 2, stars: 4),
             features: [
                 FeaturePlacement(3, 4, .asteroid), FeaturePlacement(9, 6, .asteroid),
                 FeaturePlacement(1, 5, .asteroid), FeaturePlacement(10, 5, .asteroid),

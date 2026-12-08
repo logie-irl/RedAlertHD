@@ -8,6 +8,7 @@ import FleetCore
 final class FleetViewModel: ObservableObject {
     @Published private(set) var state: FleetState
     @Published var selectedCard: String?
+    @Published var selectedCombat: String?
     @Published var chosen: [Int] = []
     @Published var selectedUnit: Int?
     @Published var fullImpulse = false
@@ -38,6 +39,40 @@ final class FleetViewModel: ObservableObject {
 
     var hand: [CommandCard] { state.hand(human) }
 
+    var combatHand: [CombatCard] { state.combatHand(human) }
+
+    var pickedCombat: CombatCard? { combatHand.first { $0.id == selectedCombat } }
+
+    /// Whether the picked combat card can be played with the button right now. Cards that add
+    /// dice are played by clicking the target instead.
+    var canPlayPickedCombat: Bool {
+        guard humanToAct, state.pending == nil, let card = pickedCombat,
+              FleetEngine.canPlay(card.kind, human, in: state) else { return false }
+        switch card.kind.timing {
+        case .withCommand: return state.phase == .order
+        case .onUnit:
+            guard state.phase == .action, let u = selected else { return false }
+            return state.ordered.contains(u.id) && !state.moved.contains(u.id) && !state.fought.contains(u.id)
+        default: return false
+        }
+    }
+
+    /// What to do with the picked combat card.
+    var combatHint: String {
+        guard let card = pickedCombat else { return "" }
+        if !FleetEngine.canPlay(card.kind, human, in: state) {
+            return state.combatPlayed.contains(human.rawValue) ? "One combat card a turn." : "Not enough stars."
+        }
+        switch card.kind.timing {
+        case .withCommand: return "Play it after your command card, before confirming orders."
+        case .onUnit: return "Select an ordered unit that has not moved, then play it."
+        case .onAttack: return "Keep it picked and click your target: it is played with the attack."
+        case .afterCloseQuarters: return "Offered when one of your units wins a close-quarters combat."
+        case .onBattleBack: return "Offered when one of your units can battle back."
+        case .onRedAlert: return "Offered when one of your units faces a red alert."
+        }
+    }
+
     var selected: FleetUnit? { selectedUnit.flatMap { state.unit($0) } }
 
     /// The retreat that has to be chosen, if the person owes one.
@@ -64,7 +99,13 @@ final class FleetViewModel: ObservableObject {
         }
         switch state.phase {
         case .playCard: return "Choose a command card and play it."
-        case .order: return "Click the gold-ringed units to order them, then confirm."
+        case .order:
+            var text = "Click the gold-ringed units to order them, then confirm."
+            if state.kindInPlay == .imInCommand {
+                let a = state.allowance
+                text += " Rolled: capital \(a["capital"] ?? 0), strike \(a["strike"] ?? 0), fighter \(a["fighter"] ?? 0), any \(a["any"] ?? 0)."
+            }
+            return text
         case .action:
             return state.battleStarted
                 ? "Combat has begun: no more moves. Select an ordered unit, then click a red target."
@@ -85,6 +126,7 @@ final class FleetViewModel: ObservableObject {
         }
         if state.phase != .order { chosen = [] }
         if state.phase != .playCard { selectedCard = nil }
+        if let id = selectedCombat, !combatHand.contains(where: { $0.id == id }) { selectedCombat = nil }
         if let id = selectedUnit, state.unit(id) == nil || state.active != human || state.phase != .action {
             selectedUnit = nil
         }
@@ -102,9 +144,19 @@ final class FleetViewModel: ObservableObject {
         send(.order(chosen))
     }
 
-    func endTurn() {
+    /// Ends the turn taking two stars, or one star and a combat card.
+    func endTurn(drawCombat: Bool) {
         guard humanToAct, state.pending == nil, state.phase == .action || state.phase == .order else { return }
-        send(.endTurn)
+        send(.endTurnWith(drawCombat: drawCombat, discard: nil))
+    }
+
+    func selectCombat(_ id: String) {
+        selectedCombat = selectedCombat == id ? nil : id
+    }
+
+    func playPickedCombat() {
+        guard canPlayPickedCombat, let card = pickedCombat else { return }
+        send(.playCombat(card: card.id, unit: card.kind.timing == .onUnit ? selectedUnit : nil))
     }
 
     func clearMarker() {
@@ -145,18 +197,30 @@ final class FleetViewModel: ObservableObject {
                     selectedUnit = usable && selectedUnit != u.id ? u.id : nil
                     refresh()
                 } else if let mine = selected, FleetEngine.targets(of: mine, in: state).contains(u.id) {
-                    send(.attack(unit: mine.id, target: u.id))
+                    // A picked card that adds dice to this attack goes with it.
+                    let close = mine.position.distance(to: u.position) == 1
+                    if let card = pickedCombat, card.kind.timing == .onAttack,
+                       FleetEngine.canPlay(card.kind, human, in: state),
+                       card.kind.attackBonus(attacker: mine, target: u, closeQuarters: close) != nil {
+                        send(.attackWith(unit: mine.id, target: u.id, card: card.id))
+                    } else {
+                        send(.attack(unit: mine.id, target: u.id))
+                    }
                 }
-            } else if let mine = selected, !state.battleStarted {
-                let boost = fullImpulse && state.starCount(human) >= 2
-                if FleetEngine.reach(of: mine, fullImpulse: boost, in: state)[hex] != nil,
-                   state.ordered.contains(mine.id), !state.moved.contains(mine.id), !state.fought.contains(mine.id) {
+            } else if let mine = selected, FleetEngine.canMove(mine, in: state) {
+                let boost = wantsFullImpulse(mine)
+                if FleetEngine.reach(of: mine, fullImpulse: boost, in: state)[hex] != nil {
                     send(.move(unit: mine.id, to: hex, fullImpulse: boost))
                 }
             }
         default:
             break
         }
+    }
+
+    /// Full impulse is on, affordable, and would add a hex for this unit.
+    private func wantsFullImpulse(_ u: FleetUnit) -> Bool {
+        fullImpulse && state.starCount(human) >= 2 && FleetEngine.fullImpulseUseful(u, in: state)
     }
 
     // MARK: Drawing and the computer's turn
@@ -182,9 +246,8 @@ final class FleetViewModel: ObservableObject {
             }
         } else if s.phase == .action, let u = selected {
             h.selected = u.position
-            if !s.battleStarted && s.ordered.contains(u.id) && !s.moved.contains(u.id) && !s.fought.contains(u.id) {
-                let boost = fullImpulse && s.starCount(human) >= 2
-                h.reach = Set(FleetEngine.reach(of: u, fullImpulse: boost, in: s).keys)
+            if FleetEngine.canMove(u, in: s) {
+                h.reach = Set(FleetEngine.reach(of: u, fullImpulse: wantsFullImpulse(u), in: s).keys)
             }
             h.targets = Set(FleetEngine.targets(of: u, in: s).compactMap { s.unit($0)?.position })
         }
@@ -256,6 +319,10 @@ final class FleetViewModel: ObservableObject {
             log.append(line + ".")
         case .pursued(let id, _):
             log.append("\(label(id, before)) pursues.")
+        case .commandRoll(let f, let faces):
+            log.append("\(short(f)) rolls " + faces.map { $0.rawValue }.joined(separator: ", ") + ".")
+        case .combatPlayed(let f, let card):
+            log.append("\(short(f)) plays the combat card \(card.kind.title).")
         case .turnEnded(let next):
             log.append("— Turn \(state.turn): \(short(next)) —")
         case .victory(let f):

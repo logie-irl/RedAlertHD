@@ -90,8 +90,13 @@ final class FleetCoreTests: XCTestCase {
 
     func testDeckBuiltSoFar() {
         let deck = CommandDeck.standard()
-        XCTAssertEqual(deck.count, 41)
-        XCTAssertEqual(Set(deck.map { $0.id }).count, 41)
+        XCTAssertEqual(deck.count, 59, "every card but First Strike")
+        XCTAssertEqual(Set(deck.map { $0.id }).count, 59)
+        let combat = CombatDeck.standard()
+        XCTAssertEqual(combat.count, 32)
+        XCTAssertEqual(combat.filter { $0.kind == .battleFury }.count, 4)
+        XCTAssertEqual(CombatKind.improvedLogistics.starCost, 0)
+        XCTAssertEqual(CombatKind.battleFury.starCost, 3)
         XCTAssertEqual(deck.filter { $0.kind == .echelonRight }.count, 4)
         XCTAssertEqual(deck.filter { $0.kind == .echelonLeft }.count, 1)
     }
@@ -171,6 +176,112 @@ final class FleetCoreTests: XCTestCase {
         s.orderCount = 2
         XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1]], in: s))
         XCTAssertFalse(FleetEngine.canOrder(ids, in: s), "as many as the cards held")
+    }
+
+    // MARK: Tactic cards
+
+    func testTacticCardsOrderTheRightGroups() {
+        // Three Confederation cruisers in a row, a fourth apart, a flagship beside the row, and
+        // one Commonwealth cruiser touching the end of the row.
+        var s = game([UnitPlacement(.confederation, .cruiser, 4, 8), UnitPlacement(.confederation, .cruiser, 5, 8),
+                      UnitPlacement(.confederation, .cruiser, 6, 8), UnitPlacement(.confederation, .cruiser, 10, 8),
+                      UnitPlacement(.confederation, .flagship, 3, 8), UnitPlacement(.commonwealth, .cruiser, 7, 8)])
+        let ids = s.units.map { $0.id }
+        s.phase = .order
+        s.played = CommandCard(id: "t1", kind: .battleLine)
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1], ids[2]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder([ids[0], ids[3]], in: s), "not joined")
+        s.played = CommandCard(id: "t2", kind: .commandVessel)
+        XCTAssertTrue(FleetEngine.canOrder([ids[4], ids[0], ids[1]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder([ids[4], ids[3]], in: s), "not joined to the flagship")
+        s.played = CommandCard(id: "t3", kind: .pointBlank)
+        XCTAssertTrue(FleetEngine.canOrder([ids[2]], in: s), "beside the enemy")
+        XCTAssertFalse(FleetEngine.canOrder([ids[0]], in: s))
+        s.played = CommandCard(id: "t4", kind: .lightUpTheStars)
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1], ids[3]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder([ids[2]], in: s), "beside the enemy")
+        s.played = CommandCard(id: "t5", kind: .directFromStarBase)
+        s.stars["confederation"] = 2
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder([ids[0], ids[1], ids[2]], in: s), "a star a unit")
+        s.played = CommandCard(id: "t6", kind: .imInCommand)
+        s.allowance = ["strike": 1, "any": 1]
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[4]], in: s), "one strike order, one for any unit")
+        XCTAssertFalse(FleetEngine.canOrder([ids[0], ids[1], ids[4]], in: s))
+    }
+
+    func testCardsThatChangeMovementAndCombat() {
+        var s = game([UnitPlacement(.confederation, .cruiser, 6, 8), UnitPlacement(.confederation, .fighter, 6, 7),
+                      UnitPlacement(.commonwealth, .cruiser, 6, 4)])
+        let cruiser = s.units[0], enemy = s.units[2]
+        s.phase = .action
+        s.ordered = [cruiser.id]
+        s.played = CommandCard(id: "t1", kind: .warpCharge)
+        XCTAssertEqual(FleetEngine.rules(for: cruiser, in: s).moveSet, 3)
+        XCTAssertNotNil(FleetEngine.reach(of: cruiser, fullImpulse: false, in: s)[Hex(5, 5)], "three hexes under Warp Charge")
+        XCTAssertFalse(FleetEngine.fullImpulseUseful(cruiser, in: s))
+        XCTAssertNil(FleetEngine.attackDice(attacker: cruiser, target: enemy, in: s), "no ranged combat under Warp Charge")
+        s.played = CommandCard(id: "t2", kind: .lightSpeed)
+        XCTAssertNotNil(FleetEngine.reach(of: cruiser, fullImpulse: false, in: s)[Hex(6, 6)], "through the friendly fighter")
+        XCTAssertNil(FleetEngine.reach(of: cruiser, fullImpulse: false, in: s)[Hex(6, 7)], "but not onto it")
+        s.played = CommandCard(id: "t3", kind: .pointBlank)
+        XCTAssertTrue(FleetEngine.reach(of: cruiser, fullImpulse: false, in: s).isEmpty, "units hold position")
+        s.played = CommandCard(id: "t4", kind: .probeCentre)
+        XCTAssertEqual(FleetEngine.attackDice(attacker: cruiser, target: enemy, in: s), 1, "four hexes: 1 die")
+        s.played = CommandCard(id: "t5", kind: .lightUpTheStars)
+        XCTAssertTrue(FleetEngine.canAttack(cruiser, in: s))
+        s.fought = [cruiser.id]
+        XCTAssertTrue(FleetEngine.canAttack(cruiser, in: s), "a second volley")
+        s.fought = [cruiser.id, cruiser.id]
+        XCTAssertFalse(FleetEngine.canAttack(cruiser, in: s))
+    }
+
+    func testCounterAttackCopiesTheLastCardWithWingsSwapped() throws {
+        var s = game([UnitPlacement(.confederation, .cruiser, 1, 10), UnitPlacement(.confederation, .cruiser, 11, 10),
+                      UnitPlacement(.commonwealth, .cruiser, 6, 0)])
+        let left = s.units[0], right = s.units[1]
+        s.hands["confederation"] = [CommandCard(id: "ca", kind: .counterAttack)]
+        s.lastCommand["commonwealth"] = .probeLeft
+        try FleetEngine.apply(.playCard("ca"), to: &s)
+        XCTAssertEqual(s.kindInPlay, .probeLeft)
+        XCTAssertTrue(FleetEngine.canOrder([right.id], in: s), "their left wing card becomes a right wing card")
+        XCTAssertFalse(FleetEngine.canOrder([left.id], in: s))
+    }
+
+    // MARK: Combat cards
+
+    func testCombatCardsWithTheCommandCard() throws {
+        var s = game([UnitPlacement(.confederation, .cruiser, 1, 10), UnitPlacement(.confederation, .battleship, 11, 10),
+                      UnitPlacement(.commonwealth, .cruiser, 6, 0)])
+        let cruiser = s.units[0], battleship = s.units[1]
+        s.hands["confederation"] = [CommandCard(id: "p", kind: .probeLeft)]
+        s.combatHands["confederation"] = [CombatCard(id: "ob", kind: .orderBattleship), CombatCard(id: "il", kind: .improvedLogistics)]
+        try FleetEngine.apply(.playCard("p"), to: &s)
+        XCTAssertFalse(FleetEngine.canOrder([cruiser.id, battleship.id], in: s), "the battleship is on the other wing")
+        let before = s.starCount(.confederation)
+        try FleetEngine.apply(.playCombat(card: "ob", unit: nil), to: &s)
+        XCTAssertEqual(s.starCount(.confederation), before - 1)
+        XCTAssertTrue(FleetEngine.canOrder([cruiser.id, battleship.id], in: s))
+        XCTAssertThrowsError(try FleetEngine.apply(.playCombat(card: "il", unit: nil), to: &s), "one combat card a turn")
+        try FleetEngine.apply(.order([cruiser.id, battleship.id]), to: &s)
+        XCTAssertEqual(s.extraOrdered, [battleship.id])
+        let stars = s.starCount(.confederation)
+        try FleetEngine.apply(.endTurnWith(drawCombat: true, discard: nil), to: &s)
+        XCTAssertEqual(s.starCount(.confederation), stars + 1, "one star and a combat card")
+        XCTAssertEqual(s.combatHand(.confederation).count, 2)
+        XCTAssertTrue(s.combatPlayed.isEmpty)
+        XCTAssertEqual(s.active, .commonwealth)
+    }
+
+    func testImprovedLogisticsPaysFiveStars() throws {
+        var s = game([UnitPlacement(.confederation, .cruiser, 1, 10), UnitPlacement(.commonwealth, .cruiser, 6, 0)])
+        s.hands["confederation"] = [CommandCard(id: "p", kind: .probeLeft)]
+        s.combatHands["confederation"] = [CombatCard(id: "il", kind: .improvedLogistics)]
+        try FleetEngine.apply(.playCard("p"), to: &s)
+        let before = s.starCount(.confederation)
+        try FleetEngine.apply(.playCombat(card: "il", unit: nil), to: &s)
+        XCTAssertEqual(s.starCount(.confederation), before + 5)
+        XCTAssertEqual(s.starCount(.commonwealth) + s.starCount(.confederation) + s.pool, 36)
     }
 
     // MARK: Red alerts

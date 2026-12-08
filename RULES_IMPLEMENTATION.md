@@ -175,15 +175,41 @@ Built (◐ until the tests have passed on the Mac):
 - Flagship: cap fighters, confirmation roll, command card lost when destroyed.
 - Asteroid fields, planet groups, debris.
 - Victory by points or by units destroyed.
-- Command cards: all 16 sector titles and the three class cards (41 of 60 cards).
+- Command cards: 29 of the 30 titles (59 of 60 cards). All sector and class cards,
+  plus Battle Line, Command Vessel, Counter-Attack, Direct from Star Base, I'm in
+  Command, Light Speed, Light Up the Stars, Move Combat Move, Point Blank, Warp Charge.
+- Combat cards: 21 of the 35 titles (32 of 50 cards), with star costs, one play per
+  side per turn, the end-of-turn choice (two stars, or one star and a card) and
+  turning a card in for a star. Built: Improved Logistics, Trouble with Parasites,
+  Full Impulse, Cap Fighter Second Wave, Order Flagship / Battleship / Cruiser /
+  Destroyer, Battle Plan, the five Lock On Target cards, Fire Torpedoes, Phaser
+  Broadside, Light Speed, Warp Attack, Battle Fury, Battle Back, Superior Engineers.
 - A plain computer opponent; whole-game self-play tests; replay from the command list.
 
 Not built yet:
-- The 11 tactic command titles (19 cards) and the whole combat deck.
-- End-of-turn choice of a combat card; discarding a combat card for a star.
+- First Strike (command card) and the 14 combat titles that break into an attack or
+  need a choice of cards: Ambush, Evasive Manoeuvres, Fighter Evade, Hold Your Fire,
+  Simultaneous Battle, Warp Escape, Phase Interception, Transmission Jam, Boarding
+  Party, Capital Ship Super Phaser, Cloaking Device, Fighter Swarm, Combat Card
+  Espionage, Counter Intelligence. Until then the decks leave those cards out.
 - Choosing the first player by revealing cards (the scenario names who starts).
 - Retiring by choice when red alerts are rolled without a hit.
 - Scenario objectives; task forces, purchases, hidden deployment.
+
+Readings made for the cards (to confirm):
+- Battle Line and Command Vessel: "joined" means any group connected hex to hex,
+  not only a straight line.
+- Counter-Attack with nothing to copy orders one unit. It copies what the opponent's
+  card acted as, so a Counter-Attack copies through another Counter-Attack.
+- Move, Combat, Move: the enemy's fire before the second move is left as the normal
+  battle back (2 stars) until the card's wording is checked.
+- Light Up the Stars: a unit driven off by a battle back after its first volley is
+  not yet stopped from firing its second.
+- Order cards: the command card is tried on its own first; the extra unit is the one
+  it could not have ordered. The flagship's extra hex applies whenever Order Flagship
+  was played and the flagship is ordered.
+- Point Blank and Warp Charge keep their no-ranged rule for a bonus combat too.
+- Battle Plan on a Scout: one unit in each sector.
 
 Readings made while building (to confirm):
 - A second hit on a flagship in the same roll, after its last cap fighter goes, is

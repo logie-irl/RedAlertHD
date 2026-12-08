@@ -13,12 +13,18 @@ public enum FleetAI {
         case .playCard:
             return chooseCard(in: s)
         case .order:
+            // Free stars first, if the card is in hand.
+            if FleetEngine.canPlay(.improvedLogistics, s.active, in: s),
+               let card = s.combatHand(s.active).first(where: { $0.kind == .improvedLogistics }) {
+                return .playCombat(card: card.id, unit: nil)
+            }
             return .order(chooseOrders(in: s))
         case .action:
             if !s.battleStarted && s.moved.isEmpty, let repair = chooseRepair(in: s) { return repair }
             if !s.battleStarted, let move = chooseMove(in: s) { return move }
             if let attack = chooseAttack(in: s) { return attack }
-            return .endTurn
+            // Take a combat card while the hand is short, otherwise the two stars.
+            return .endTurnWith(drawCombat: s.combatHand(s.active).count < 3, discard: nil)
         }
     }
 
@@ -29,6 +35,11 @@ public enum FleetAI {
         case .redAlert(let e, let canDisregard, let canEngineer):
             if canDisregard { return .disregard }
             guard let d = s.unit(e.defender) else { return .retire(path: []) }
+            // Two or more red alerts on a ship worth keeping in line: call the engineers.
+            if e.redAlerts >= 2, d.shipClass != .fighter, FleetEngine.canPlay(.superiorEngineers, d.faction, in: s),
+               let card = s.combatHand(d.faction).first(where: { $0.kind == .superiorEngineers }) {
+                return .playCombat(card: card.id, unit: nil)
+            }
             // Spend stars to hold the line with the bigger ships.
             if canEngineer && d.shipClass == .capital { return .engineer }
             let paths = FleetEngine.retirePaths(for: d, steps: e.redAlerts * 2, in: s)
@@ -38,10 +49,15 @@ public enum FleetAI {
         case .battleBack(let e):
             guard let d = s.unit(e.defender), let a = s.unit(e.attacker),
                   let dice = FleetEngine.attackDice(attacker: d, target: a, in: s) else { return .battleBack(false) }
-            return .battleBack(dice >= 3 || (dice >= 2 && s.starCount(d.faction) >= 4))
+            if FleetEngine.canPlay(.battleBack, d.faction, in: s), s.starCount(d.faction) >= 1,
+               let card = s.combatHand(d.faction).first(where: { $0.kind == .battleBack }) {
+                return .battleBackWith(card.id)
+            }
+            let stars = s.starCount(d.faction)
+            return .battleBack(stars >= 2 && (dice >= 3 || (dice >= 2 && stars >= 4)))
         case .pursuit(let e):
-            guard let a = s.unit(e.attacker) else { return .pursue(false) }
-            return .pursue(s.starCount(a.faction) >= 2 && s.board.feature(at: e.defenderHex) == nil)
+            guard s.unit(e.attacker) != nil else { return .pursue(false) }
+            return .pursue(s.board.feature(at: e.defenderHex) == nil)
         case .keepCard(let cards):
             return .keep(cards.first?.id ?? "")
         }
@@ -68,7 +84,17 @@ public enum FleetAI {
             t.played = card
             t.orderCount = hand.count
             t.phase = .order
-            let value = chooseOrders(in: t).count * 10 + (card.kind == .scout ? 3 : 0)
+            t.effective = nil
+            t.mirrored = false
+            if card.kind == .counterAttack, let copied = s.lastCommand[s.active.opponent.rawValue] {
+                t.effective = copied
+                t.mirrored = true
+            }
+            var value = chooseOrders(in: t).count * 10 + (card.kind == .scout ? 3 : 0)
+            // The dice for I'm in Command are not rolled yet: expect about half the hand.
+            if card.kind == .imInCommand { value = hand.count * 5 + 6 }
+            // Light speed brings no combat: only worth it when nothing can shoot anyway.
+            if card.kind == .lightSpeed { value = value / 3 }
             if value > bestValue {
                 best = card
                 bestValue = value
@@ -84,8 +110,11 @@ public enum FleetAI {
             let da = nearest(a.position, enemies), db = nearest(b.position, enemies)
             return da != db ? da < db : a.id < b.id
         }
+        // Direct from Star Base costs a star a unit: keep two in reserve.
+        var limit = mine.count
+        if s.kindInPlay == .directFromStarBase { limit = max(0, s.starCount(s.active) - 2) }
         var chosen: [Int] = []
-        for u in mine where FleetEngine.canOrder(chosen + [u.id], in: s) {
+        for u in mine where chosen.count < limit && FleetEngine.canOrder(chosen + [u.id], in: s) {
             chosen.append(u.id)
         }
         return chosen
@@ -126,7 +155,7 @@ public enum FleetAI {
 
     private static func chooseMove(in s: FleetState) -> FleetCommand? {
         for id in s.ordered {
-            guard let u = s.unit(id), !s.moved.contains(id), !s.fought.contains(id), !u.redAlertMarker else { continue }
+            guard let u = s.unit(id), FleetEngine.canMove(u, in: s), !s.moved.contains(id) else { continue }
             let here = standing(u, at: u.position, in: s, entering: false)
             var bestHex: Hex? = nil
             var bestValue = here
@@ -144,7 +173,7 @@ public enum FleetAI {
     }
 
     private static func chooseAttack(in s: FleetState) -> FleetCommand? {
-        var candidates = s.ordered.filter { !s.fought.contains($0) }
+        var candidates = s.ordered.filter { id in s.unit(id).map { FleetEngine.canAttack($0, in: s) } ?? false }
         if let b = s.bonus { candidates.insert(b, at: 0) }
         for id in candidates {
             guard let u = s.unit(id) else { continue }
@@ -154,7 +183,19 @@ public enum FleetAI {
                 let value = dice * 10 + d.victoryPoints - d.ships
                 if best == nil || value > best!.value { best = (targetID, value) }
             }
-            if let b = best { return .attack(unit: id, target: b.target) }
+            if let b = best {
+                // Add a combat card for extra dice when one fits and two stars would be left over.
+                if let d = s.unit(b.target), !s.combatPlayed.contains(u.faction.rawValue) {
+                    let close = u.position.distance(to: d.position) == 1
+                    for card in s.combatHand(u.faction) where card.kind.timing == .onAttack {
+                        if card.kind.attackBonus(attacker: u, target: d, closeQuarters: close) != nil,
+                           s.starCount(u.faction) >= card.kind.starCost + 2 {
+                            return .attackWith(unit: id, target: b.target, card: card.id)
+                        }
+                    }
+                }
+                return .attack(unit: id, target: b.target)
+            }
         }
         return nil
     }

@@ -16,6 +16,10 @@ that compiles, passes its tests and can be played.
 - A new star-field screen that plays `FleetCore`, with placeholder ships drawn in code.
 - Remove `GameCore` and the WWI screens once it works.
 
+## 0.4 — The decks, first part (written, awaiting the first build)
+- 59 of 60 command cards; 32 of 50 combat cards with star costs; end-of-turn choice.
+- Next: First Strike and the 14 reaction and choice combat cards.
+
 ## Original outline (kept for reference)
 ### The board and the ships
 - Board 13 wide by 11 deep; side half-hexes out of play; three sectors.
