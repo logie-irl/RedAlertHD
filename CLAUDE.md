@@ -66,7 +66,8 @@ Hard rules:
 ### 2026-12-08: session 1, continued (first fleet screen)
 - `FleetCore` compiled first time on the Mac: 216 tests green, six computer-v-computer
   games finished in 13 to 16 turns.
-- Version 0.3, **uncompiled**: `Sources/RedAlertApp/Fleet/` holds the new battle
+- Version 0.3 (built clean first time, 216 tests, installed; **not yet seen on screen
+  by Claude**): `Sources/RedAlertApp/Fleet/` holds the new battle
   screen (`FleetScene` star-field in SpriteKit, `FleetViewModel`, `FleetBattleView`)
   and `StarfieldBackdrop` for the menu. These files import `FleetCore` only; never
   import `GameCore` and `FleetCore` in the same file (type names would clash).

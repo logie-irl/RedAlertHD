@@ -11,7 +11,7 @@ that compiles, passes its tests and can be played.
 - `FleetCore`: board, ships, dice, combat, red alerts, stars, space features, sector
   cards, a plain computer opponent. Tested on its own; the app still shows the old game.
 
-## 0.3 — The battle screen (written, awaiting the first build)
+## 0.3 — The battle screen (built and installed; awaiting the first look)
 - Also: red alert main menu with a star-field backdrop, and a new app icon.
 - A new star-field screen that plays `FleetCore`, with placeholder ships drawn in code.
 - Remove `GameCore` and the WWI screens once it works.
