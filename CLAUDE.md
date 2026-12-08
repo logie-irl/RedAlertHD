@@ -1,0 +1,48 @@
+# CLAUDE.md: working notes for future sessions
+
+Red Alert is a separate game from The Great War (`~/TheGreatWar`, GitHub
+`logie-irl/TheGreatWar`, frozen at 3.0). It started on 2026-12-08 as a copy of that
+code. Read `ROADMAP.md` for the conversion order and `RULES_IMPLEMENTATION.md` for
+what the rulebook requires.
+
+Hard rules:
+- Personal use only. No publisher artwork, card wording, rulebook text or published
+  scenario layouts in the repository. Rulebook scenarios go in `LocalContent/Scenarios`
+  (git-ignored). All art is drawn in code.
+- `GameCore` stays Foundation-only. All state changes go through `GameEngine.apply`.
+- Never consume randomness outside `state.rng`. The computer opponent never reads
+  the other side's hand, hidden deployment or the RNG.
+- Every engine change needs a test in `Tests/GameCoreTests`.
+- Verify each rule against the owner's rulebook or unit chart before building it;
+  list anything unverified in `RULES_IMPLEMENTATION.md`.
+
+## Workflow
+- No Swift toolchain in the cloud. Edit here, commit, copy changed files to a
+  **fresh** staging directory, write them to the Mac, compare checksums on both
+  sides, then the owner builds (commands in README.md).
+- Never hand over a tag or `reset --hard` command before the push it depends on.
+- From the cloud only `git push origin HEAD:main` is allowed; tags are made on the Mac.
+
+## Sources supplied by the owner
+- Rules of Play PDF (44 pages) — read in full on 2026-12-08, including the dice
+  picture, the unit summary sheet and the first three scenario maps.
+- Full Unit Reference Chart image (core and escalation units) — transcribed into
+  `RULES_IMPLEMENTATION.md`.
+- Card effects are not in either. Reference site: commandsandcolors.net/redalert
+  (command cards, combat cards, task force cards, unofficial FAQ). Copy counts per
+  card must come from the owner's decks.
+
+## Session log
+### 2026-12-08: session 1
+- The owner first asked for a Memoir '44 variant, then chose Red Alert instead.
+  Nothing was built for Memoir '44.
+- Step 0.1: copied The Great War 3.0, renamed package (`RedAlert`), app target
+  (`RedAlertApp`), bundle id (`com.logie-irl.RedAlert`), Application Support folder,
+  window and menu titles. **Not yet compiled.** Rules and art underneath are still
+  The Great War's; `Tools/sim` and the poppy app icon are leftovers to replace.
+- The Mac folder and GitHub repository did not exist yet at the end of this entry.
+
+## Known leftovers from The Great War
+- Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
+  text, campaign catalogue, tutorial, skirmish and editor.
+- App icon, sound effects, unit and terrain art, wildlife.

@@ -1,0 +1,153 @@
+# Rules implementation
+
+Sources, all supplied by the owner on 2026-12-08:
+- **RB** — *Red Alert: Space Fleet Warfare, Rules of Play* (44 pages, PSC Games).
+- **URC** — the full Unit Reference Chart (core units and escalation pack units).
+
+Everything below is my own summary of what those two sources establish. It is a
+build checklist, not a replacement for the rulebook. Status: ☐ not built,
+◐ partly, ☑ built and tested. Nothing is built yet: version 0.1 still runs
+The Great War's rules.
+
+## Units (URC)
+
+| Unit | Class | Figures | Move | Dice by range | Cost | VP |
+|---|---|---|---|---|---|---|
+| Flagship + 3 cap fighters | Capital | 4 | 1 | 2-3-3-1 | 26 | 8 |
+| Heavy battleship | Capital | 4 | 2 | 3-3-3-1 | 23 | 7 |
+| Battleship | Capital | 3 | 2 | 3-3-3-1 | 18 | 6 |
+| Heavy cruiser | Strike | 4 | 2 | 3-3-2-1 | 16 | 4 |
+| Cruiser | Strike | 3 | 2 | 3-3-2-1 | 11 | 3 |
+| Heavy destroyer | Strike | 4 | 2 (warp 3) | 3-2-1 | 15 | 4 |
+| Destroyer | Strike | 3 | 2 (warp 3) | 3-2-1 | 10 | 3 |
+| Heavy long-range fighter | Fighter | 4 | 4 | 3-1 | 6 | 2 |
+| Long-range fighter | Fighter | 3 | 4 | 3-1 | 4 | 1 |
+
+- ☐ The first die figure is close quarters (adjacent); the rest are ranged, from two hexes out.
+- ☐ Losses never reduce a unit's dice.
+- ☐ Flagship: +1 close-quarters die per cap fighter still with it. Cap fighters take
+  the hits first. With none left, the dice that hit are rolled again and the flagship
+  is destroyed only if a capital symbol or a blast comes up.
+- ☐ Flagship destroyed: its owner loses one command card chosen at random (URC).
+- ☐ Destroyer warp: 3 hexes, only when the move ends next to an enemy it can fight
+  at close quarters. Cannot be combined with full impulse.
+- ☐ Shields and manoeuvre, blasts ignored per attack: capital ignores 1 from strike
+  and 2 from fighter; strike ignores 1 from fighter; fighter ignores 1 from capital.
+
+### Escalation pack units (URC, for later)
+
+| Unit | Class | Figures | Move | Dice | Cost | VP | Special |
+|---|---|---|---|---|---|---|---|
+| Vice admiral flagship + 3 cap | Capital | 4 | 1 | 2-3-3-1 | 31 | 8 | Second command vessel; otherwise as flagship |
+| Carrier + 3 fighters | Capital | 4 | 1 | 2-2-2 | 21 | 6 | Fighters may launch (move 4, 2 dice each at close quarters) when the carrier is not next to an enemy, and return after battle; +1 close-quarters die per fighter aboard |
+| Dreadnought + 3 fighters | Capital | 4 | 1 | 3-3-3 | 40 | 12 | +1 die per fighter, close or ranged (not when battling back); ignores blasts: 1 capital, 2 strike, 3 fighter; confirm hits once fighters are gone |
+| Logistics / transport | Strike | 2 | 2 | 2-1 | 7 | 2 | Gains 1 star at the start of its turn if not next to an enemy and not under red alert |
+| Space platform | Capital | 1 | 0 (stays in a planet's orbit) | 3-3-2-2-1-1 | 12 | 4 | No line of sight needed; every hit must be confirmed; ignores 1 blast from any attacker; ignores all red alerts |
+| Guard destroyer | Strike | 5 | 2 (warp 3) | 3-2-1 | 18 | 6 | Pursuit and bonus combat cost no stars; ignores 1 red alert |
+| Elite long-range fighter | Fighter | 5 | 4 | 3-1 | 9 | 4 | As fighter |
+
+## Board (RB p.6)
+- ☐ 13 hexes wide, 11 deep. Side half-hexes are out of play and block line of sight.
+- ☐ Left wing, centre, right wing. A hex cut by a sector line belongs to both
+  (for "clearing a sector" it counts as centre only).
+
+## Dice (RB p.9)
+- ☐ Six faces, one each: blast, fighter (green circle), capital (purple square),
+  strike (blue triangle), star, red alert.
+
+## Turn (RB p.13–22)
+- ☐ Play a command card, order, move, combat, end of turn.
+- ☐ First turn: each side reveals a command card; the one ordering fewer units goes
+  first with that card, the other then plays theirs. Cards with no fixed number
+  count as 5. Ties: 5 dice each, most stars.
+- ☐ No unit can be ordered by the card played: skip to end of turn.
+- ☐ Movement: one unit at a time, no moving through any unit, no leaving the
+  baseline unless the scenario allows it.
+- ☐ Combat: one target per attack. A unit next to an enemy may only fight at close
+  quarters. Ranged needs range and line of sight.
+- ☐ Line of sight: centre to centre; blocked by units, asteroids, planets (from
+  outside the group), debris and side half-hexes. Along a hex edge, blocked only
+  if both sides are obstructed. The target's own hex never blocks.
+- ☐ Attack order: range, line of sight, feature and red-alert-marker reductions,
+  card bonuses, roll, hits, stars, red alerts, battle back, pursuit.
+- ☐ Each star rolled against an enemy unit gives the roller one star token.
+- ☐ End of turn: discard and draw a command card; then take 2 stars, or 1 star and
+  a combat card. If no combat card was played this turn, one may first be
+  discarded for 1 star. Empty decks are reshuffled from their discards.
+
+## Red alert (RB p.19–20)
+- ☐ Red alerts matter only if the same roll scored at least one hit (the owner may
+  choose to retire anyway, taking every red alert rolled).
+- ☐ Retire 2 hexes toward the baseline per red alert; never sideways.
+- ☐ Retiring through a friend: owner rolls 1 die, the unit's own symbol is a hit.
+  Through an enemy: the enemy rolls 2 dice, same test. May not end on a unit.
+- ☐ Each hex of retreat that cannot be made costs one figure.
+- ☐ One red alert may be disregarded by a flagship, or by a unit next to one.
+  Never when two or more were rolled; never on an asteroid or planet hex; never by
+  a unit carrying a red alert marker; not from a flagship carrying a marker.
+- ☐ Two or more red alerts taken: place a red alert marker. A marked unit cannot
+  move, rolls one die fewer, cannot claim a planet hex, and treats a red alert
+  rolled with a hit as an extra hit.
+- ☐ Remove a marker in the order phase: 1 star if the unit is ordered, 2 if not.
+
+## Star tokens (RB p.23)
+- ☐ Common pool of 36; when it is empty nothing more can be gained. Holdings are public.
+- ☐ 2 stars: full impulse (+1 hex of normal movement).
+- ☐ 2 stars: battle back, if the unit survived, did not retire, and (for a ranged
+  attack) is not next to another enemy. No pursuit, no further reply.
+- ☐ 2 stars: engineering cancels a single red alert. Not for fighters, not for two or more.
+- ☐ 2 stars: destroyer pursuit into the hex it emptied at close quarters, then one
+  optional bonus combat against any legal target. Once per turn.
+
+## Combat cards (RB p.24)
+- ☐ One per own turn and one per opponent's turn; cost paid in stars held beforehand.
+- ☐ No hand limit unless the scenario sets one. Later card beats earlier; card beats
+  basic rules; space-feature restrictions still apply unless the card says otherwise.
+
+## Victory (RB p.25–26)
+- ☐ Points per unit destroyed (table above), usually 21 points or 8 units. The game
+  ends the instant a side reaches its total, even on the opponent's turn.
+- ☐ Planet control: at the start of your turn, each of your units on a planet hex
+  places a marker worth 1 point that stays for good, unless an enemy sits on an
+  adjacent hex of the same planet group, or the unit is marked or cloaked.
+- ☐ Clearing a sector: 1 point at the start of each of your turns for each sector
+  with no enemy units.
+- ☐ Breakthrough: a unit that starts its turn on the enemy baseline may move off
+  the board (1 hex of movement) and scores its own points value. Not if cloaked.
+- ☐ Time pressure: after playing Scout, the defender may take a point marker in
+  place of the second card, unless that would win the battle.
+
+## Space features (RB p.29–31)
+- ☐ Asteroid field: stop on entry and roll 1 die, red alert = marker. At the start
+  of each turn every unit on asteroids rolls again (a second marker result is a
+  hit). Retiring onto or through: 1 die, own symbol = hit. Attacks into it roll one
+  die fewer. Blocks line of sight.
+- ☐ Planet group: enter only from an adjacent hex, moving 1 hex, then stop; no
+  combat that turn (fighters excepted). Attacks from outside the group roll one die
+  fewer. Blocks line of sight from outside; units on the same group see each other.
+- ☐ Capital ship debris: left where a capital unit is destroyed. Impassable, also
+  to retreats; blocks line of sight.
+
+## Fleets (RB p.27–28)
+- ☐ Task force card (about 100 points) plus, normally, 40 points of support vessels.
+  Fighter units may not outnumber the other units.
+- ☐ Points left over or overspent adjust starting stars (−2 to +2; at most 2 over).
+- ☐ Hidden deployment: unit markers placed face down under faction markers, one at
+  a time and simultaneously; leftovers go adjacent, higher card number first.
+
+## Not in the rulebook — still needed
+1. **Card effects.** The rulebook names a few cards but lists none. The reference
+   site commandsandcolors.net/redalert lists 30 command titles and 35 combat titles
+   with a page each, and the 12 task force cards. To be read card by card at step 0.5.
+2. **Copies of each card** (60 command, 50 combat). Needed from the owner's decks.
+3. **Light speed** movement is mentioned (p.23) but defined only on cards.
+
+## Unclear in the rulebook — my reading, to confirm
+1. A unit on an asteroid or planet hex can never disregard a red alert, whether by
+   being a flagship or by standing next to one. The rulebook does not say whether
+   the 2-star engineering repair still works there; I will allow it unless told otherwise.
+2. "Usually two hexes of choice" when retiring: I read each step as one of the two
+   hexes toward the baseline, as in The Great War.
+3. The unofficial FAQ on the reference site (asteroids, cloaking, combat cards,
+   planets, carriers) has not been read yet.
+4. Team play for three to six players is left out of the first versions.

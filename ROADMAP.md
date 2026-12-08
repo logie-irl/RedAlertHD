@@ -1,0 +1,55 @@
+# Roadmap
+
+The project starts as a copy of The Great War 3.0. Each step ends with a build
+that compiles, passes its tests and can be played.
+
+## 0.1 — Renamed copy (done in the cloud, not yet built)
+- Package, app, bundle id, data folders and titles renamed to Red Alert.
+- Still The Great War's rules and art underneath.
+
+## 0.2 — The board and the ships
+- Board 13 wide by 11 deep; side half-hexes out of play; three sectors.
+- Unit types: flagship (with cap fighters), battleship, cruiser, destroyer,
+  long-range fighter, each standard or heavy. Three classes: capital, strike, fighter.
+- Dice: blast, fighter, capital, strike, star, red alert.
+- Hits by class symbol; blasts reduced by shields and manoeuvre.
+- Ranged and close-quarters combat with each ship's dice by range.
+- Remove: trenches and all ground terrain, wire, craters, soldiers, machine guns,
+  mortars, tanks, reserve artillery, no-man's-land shelling, special personnel, nations.
+- Placeholder ship art drawn in code. One original test battle.
+
+## 0.3 — Red alerts and star tokens
+- Retire two hexes per red alert, with the rules for retiring through units.
+- Red alert markers and their removal.
+- Flagship: cap fighters absorb hits; a hit on a bare flagship must be confirmed;
+  nearby units may disregard one red alert.
+- Star tokens replace HQ tokens. Star actions: full impulse, battle back,
+  engineering repair, destroyer pursuit and bonus combat.
+- End of turn: draw a command card, then two stars or one star and a combat card.
+- Victory by points per unit destroyed, or by eight units destroyed.
+
+## 0.4 — Space features and objectives
+- Asteroid fields, planet groups, capital ship debris.
+- Objectives: planet control, clearing a sector, breakthrough, time pressure.
+
+## 0.5 — The decks
+- Command deck (60) and combat deck (50) as data files, effects in my own words.
+- Needs the copy count of each card from the owner's decks.
+
+## 0.6 — Fleets
+- Task force cards, buying support vessels, hidden deployment.
+- Choosing who goes first by revealing a command card each.
+- The rulebook's ten scenarios transcribed into local files (not committed).
+
+## 0.7 — The computer opponent
+- Re-tune for ships: class match-ups, star spending, red alert risk, fleet buying
+  and deployment.
+
+## 1.0 — Space
+- Star-field, ship art, weapons fire, explosions, debris; campaign, skirmish,
+  editor and tutorial reworked for fleets.
+
+## Later
+- Escalation packs (dreadnought, carrier, vice admiral, platforms, space rift,
+  meteor storm, quartermaster).
+- Team play for up to six.
