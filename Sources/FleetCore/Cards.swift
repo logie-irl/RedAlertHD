@@ -47,8 +47,8 @@ public struct TurnRules: Equatable, Sendable {
     public init() {}
 }
 
-/// The command cards: every title except First Strike, which is played in the opponent's
-/// turn and waits for the reaction cards (see Data/command-cards.json).
+/// The command cards: all 30 titles (Data/command-cards.json). First Strike is the odd one
+/// out: it is held and played in the opponent's turn, when a close-quarters combat is declared.
 public enum CommandKind: String, Codable, CaseIterable, Sendable {
     case probeLeft, probeCentre, probeRight
     case advanceLeft, advanceCentre, advanceRight
@@ -58,6 +58,7 @@ public enum CommandKind: String, Codable, CaseIterable, Sendable {
     case orderCapital, orderStrike, orderFighter
     case battleLine, commandVessel, counterAttack, directFromStarBase, imInCommand
     case lightSpeed, lightUpTheStars, moveCombatMove, pointBlank, warpCharge
+    case firstStrike
 
     public var title: String {
         switch self {
@@ -90,6 +91,7 @@ public enum CommandKind: String, Codable, CaseIterable, Sendable {
         case .moveCombatMove: return "Move, Combat, Move"
         case .pointBlank: return "Point Blank"
         case .warpCharge: return "Warp Charge"
+        case .firstStrike: return "First Strike"
         }
     }
 
@@ -134,8 +136,12 @@ public enum CommandKind: String, Codable, CaseIterable, Sendable {
         case .moveCombatMove: return .classOrOne(.fighter, 3)
         case .pointBlank: return .engaged
         case .warpCharge: return .anySector(3)
+        case .firstStrike: return .anySector(0)
         }
     }
+
+    /// First Strike cannot be played as the turn's command card.
+    public var isReaction: Bool { self == .firstStrike }
 
     /// Battle Plan may be added to these cards only.
     public var acceptsBattlePlan: Bool {
@@ -190,6 +196,7 @@ public enum CommandKind: String, Codable, CaseIterable, Sendable {
         case .moveCombatMove: return "Order up to 3 fighter units (none: any 1 unit). Each may move, combat, then move again."
         case .pointBlank: return "Order every unit beside an enemy. No moves, no ranged combat; 2 extra dice at close quarters (not fighters)."
         case .warpCharge: return "Order up to 3 units. They move up to 3 hexes and roll 1 extra die at close quarters. No ranged combat."
+        case .firstStrike: return "Hold this card. When the enemy declares a close-quarters combat, play it: your unit battles first. You draw a replacement at the end of that turn."
         default: break
         }
         switch spec {
@@ -221,7 +228,7 @@ public struct CommandCard: Codable, Identifiable, Hashable, Sendable {
 }
 
 public enum CommandDeck {
-    /// The cards built so far, in a fixed order (59 of the 60; First Strike is still to come).
+    /// All 60 cards, in a fixed order.
     public static func standard() -> [CommandCard] {
         var out: [CommandCard] = []
         for kind in CommandKind.allCases {

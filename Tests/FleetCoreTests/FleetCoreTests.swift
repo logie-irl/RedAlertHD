@@ -90,10 +90,11 @@ final class FleetCoreTests: XCTestCase {
 
     func testDeckBuiltSoFar() {
         let deck = CommandDeck.standard()
-        XCTAssertEqual(deck.count, 59, "every card but First Strike")
-        XCTAssertEqual(Set(deck.map { $0.id }).count, 59)
+        XCTAssertEqual(deck.count, 60)
+        XCTAssertEqual(Set(deck.map { $0.id }).count, 60)
         let combat = CombatDeck.standard()
-        XCTAssertEqual(combat.count, 32)
+        XCTAssertEqual(combat.count, 46, "all but Phase Interception, Boarding Party and Fighter Swarm")
+        XCTAssertEqual(CombatKind.ambush.starCost, 5)
         XCTAssertEqual(combat.filter { $0.kind == .battleFury }.count, 4)
         XCTAssertEqual(CombatKind.improvedLogistics.starCost, 0)
         XCTAssertEqual(CombatKind.battleFury.starCost, 3)
@@ -284,6 +285,85 @@ final class FleetCoreTests: XCTestCase {
         XCTAssertEqual(s.starCount(.commonwealth) + s.starCount(.confederation) + s.pool, 36)
     }
 
+    // MARK: Reaction cards
+
+    /// A Confederation cruiser beside a Commonwealth cruiser, ordered and ready to attack it.
+    private func duel(_ cards: [CombatCard], command: [CommandCard] = []) throws -> (FleetState, Int, Int) {
+        var s = game([UnitPlacement(.confederation, .cruiser, 6, 6), UnitPlacement(.commonwealth, .cruiser, 6, 5),
+                      UnitPlacement(.commonwealth, .fighter, 0, 0)])
+        let mine = s.units[0].id, theirs = s.units[1].id
+        s.hands["confederation"] = [CommandCard(id: "p", kind: .probeCentre)]
+        s.hands["commonwealth"] = command
+        s.combatHands["commonwealth"] = cards
+        s.stars["commonwealth"] = 6
+        s.pool = 36 - 6 - s.starCount(.confederation)
+        try FleetEngine.apply(.playCard("p"), to: &s)
+        if s.pending != nil { try FleetEngine.apply(.pass, to: &s) }
+        try FleetEngine.apply(.order([mine]), to: &s)
+        return (s, mine, theirs)
+    }
+
+    func testAmbushLetsTheTargetBattleFirst() throws {
+        var (s, mine, theirs) = try duel([CombatCard(id: "amb", kind: .ambush)])
+        try FleetEngine.apply(.attack(unit: mine, target: theirs), to: &s)
+        guard case .declared(let e)? = s.pending else { return XCTFail("the target's owner should be asked first") }
+        XCTAssertEqual(s.respondent, .commonwealth)
+        XCTAssertEqual(FleetEngine.reactionCards(to: e, in: s).map { $0.id }, ["amb"])
+        let events = try FleetEngine.apply(.react("amb"), to: &s)
+        XCTAssertEqual(s.starCount(.commonwealth), 1, "Ambush costs 5")
+        let first = events.compactMap { ev -> AttackReport? in if case .attack(let r) = ev { return r } else { return nil } }.first
+        XCTAssertEqual(first?.attacker, theirs, "the ambusher rolls first")
+        XCTAssertEqual(first?.dice.count, 4, "3 dice at close quarters plus 1")
+        XCTAssertEqual(first?.kind, .first)
+    }
+
+    func testPassingLetsTheAttackGoAhead() throws {
+        var (s, mine, theirs) = try duel([CombatCard(id: "amb", kind: .ambush)])
+        try FleetEngine.apply(.attack(unit: mine, target: theirs), to: &s)
+        let events = try FleetEngine.apply(.pass, to: &s)
+        let first = events.compactMap { ev -> AttackReport? in if case .attack(let r) = ev { return r } else { return nil } }.first
+        XCTAssertEqual(first?.attacker, mine)
+        XCTAssertEqual(first?.dice.count, 3)
+        XCTAssertNil(s.suspended)
+    }
+
+    func testFirstStrikeIsHeldAndReplaced() throws {
+        var (s, mine, theirs) = try duel([], command: [CommandCard(id: "fs", kind: .firstStrike)])
+        XCTAssertThrowsError(try FleetEngine.apply(.playCard("fs"), to: &s))
+        try FleetEngine.apply(.attack(unit: mine, target: theirs), to: &s)
+        guard case .declared? = s.pending else { return XCTFail("First Strike should be offered") }
+        try FleetEngine.apply(.react("fs"), to: &s)
+        XCTAssertTrue(s.hand(.commonwealth).isEmpty)
+        XCTAssertEqual(s.replacements, ["commonwealth"])
+    }
+
+    func testWarpEscapeAndCloak() throws {
+        var (s, mine, theirs) = try duel([CombatCard(id: "we", kind: .warpEscape)])
+        try FleetEngine.apply(.attack(unit: mine, target: theirs), to: &s)
+        guard case .declared? = s.pending, let target = s.unit(theirs) else { return XCTFail("Warp Escape should be offered") }
+        let exits = FleetEngine.escapeHexes(for: target, in: s)
+        XCTAssertTrue(exits.contains(Hex(6, 0)))
+        XCTAssertFalse(exits.contains(Hex(0, 0)), "occupied, and on the other wing")
+        try FleetEngine.apply(.escape(card: "we", to: Hex(6, 0)), to: &s)
+        XCTAssertEqual(s.unit(theirs)?.position, Hex(6, 0))
+        XCTAssertNil(s.pending)
+        XCTAssertFalse(FleetEngine.canAttack(s.unit(mine)!, in: s), "the attacker's combat is spent")
+
+        // A cloaked unit cannot start a combat, and an attack on it rolls one die.
+        var t = game([UnitPlacement(.confederation, .cruiser, 6, 6), UnitPlacement(.commonwealth, .cruiser, 6, 5)])
+        t.phase = .action
+        t.ordered = [t.units[0].id]
+        t.played = CommandCard(id: "p", kind: .probeCentre)
+        t.units[0].cloaked = true
+        XCTAssertNil(FleetEngine.attackDice(attacker: t.units[0], target: t.units[1], in: t))
+        XCTAssertNotNil(FleetEngine.reach(of: t.units[0], fullImpulse: false, in: t)[Hex(6, 3)], "four hexes, through the enemy")
+        t.units[0].cloaked = false
+        t.units[1].cloaked = true
+        let events = try FleetEngine.apply(.attack(unit: t.units[0].id, target: t.units[1].id), to: &t)
+        let report = events.compactMap { ev -> AttackReport? in if case .attack(let r) = ev { return r } else { return nil } }.first
+        XCTAssertEqual(report?.dice.count, 1)
+    }
+
     // MARK: Red alerts
 
     func testRetirePathsRunTowardTheBaseline() {
@@ -352,6 +432,9 @@ final class FleetCoreTests: XCTestCase {
                 XCTAssertEqual(Set(positions).count, positions.count, "seed \(seed): two units on one hex")
                 XCTAssertTrue(s.units.allSatisfy { s.board.contains($0.position) && s.board.feature(at: $0.position) != .debris })
                 XCTAssertTrue(s.units.allSatisfy { $0.ships >= 1 && $0.ships <= $0.startingShips })
+                if s.winner == nil && s.pending == nil {
+                    XCTAssertNil(s.suspended, "seed \(seed): an attack left waiting with nothing pending")
+                }
                 XCTAssertEqual(s.starCount(.commonwealth) + s.starCount(.confederation) + s.pool, 36, "seed \(seed): stars are conserved")
             }
             XCTAssertNotNil(s.winner, "seed \(seed): no winner after \(steps) commands, turn \(s.turn)")

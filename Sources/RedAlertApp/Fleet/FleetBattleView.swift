@@ -14,9 +14,17 @@ struct FleetBattleView: View {
             sidebar
                 .frame(width: 320)
                 .background(Color(red: 0.04, green: 0.05, blue: 0.09))
-            ZStack {
+            ZStack(alignment: .bottom) {
                 SpriteView(scene: vm.scene, preferredFramesPerSecond: 30)
-                if let w = vm.state.winner { victory(w) }
+                handStrip
+                if let w = vm.state.winner {
+                    victory(w).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            // A card dragged from the hand and dropped on the star-field is played there.
+            .dropDestination(for: String.self) { items, _ in
+                guard let first = items.first else { return false }
+                return vm.drop(first)
             }
         }
         .background(Color.black)
@@ -133,35 +141,46 @@ struct FleetBattleView: View {
                     ForEach(cards) { card in
                         actionButton("Keep \(card.kind.title)") { vm.send(.keep(card.id)) }
                     }
+                case .declared(let e):
+                    ForEach(FleetEngine.reactionCards(to: e, in: vm.state)) { card in
+                        actionButton("\(card.kind.title) (\(card.kind.starCost) ★)") { vm.answer(card) }
+                    }
+                    if let strike = FleetEngine.firstStrike(against: e, in: vm.state) {
+                        actionButton("First Strike") { vm.send(.react(strike.id)) }
+                    }
+                    actionButton("Let the attack come") { vm.send(.pass) }
+                case .rolled(_, let faces, let attackerAsks):
+                    let wanted: CombatKind = attackerAsks ? .capitalShipSuperPhaser : .evasiveManoeuvres
+                    HStack(spacing: 5) {
+                        ForEach(Array(faces.enumerated()), id: \.offset) { item in die(item.element) }
+                    }
+                    if let card = vm.combatHand.first(where: { $0.kind == wanted }) {
+                        actionButton("\(card.kind.title) (\(card.kind.starCost) ★)") { vm.send(.react(card.id)) }
+                    }
+                    actionButton("Leave the dice") { vm.send(.pass) }
+                case .jam:
+                    if let card = vm.combatHand.first(where: { $0.kind == .transmissionJam }) {
+                        actionButton("Transmission Jam (\(card.kind.starCost) ★)") { vm.send(.react(card.id)) }
+                    }
+                    actionButton("Let it through") { vm.send(.pass) }
+                case .pickCombat(let cards, let espionage):
+                    ForEach(cards) { card in
+                        actionButton((espionage ? "Hand back " : "Take ") + card.kind.title) { vm.send(.keep(card.id)) }
+                    }
                 }
             }
         }
     }
 
-    private func cardRow(_ card: CommandCard) -> some View {
-        let picked = vm.selectedCard == card.id
-        return Button(action: { vm.selectCard(card.id) }) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(card.kind.title).font(Palette.title(13)).foregroundStyle(picked ? Color.white : Palette.text)
-                Text(card.kind.summary).font(Palette.body(11)).foregroundStyle(Palette.dim)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(picked ? FleetBattleView.alert.opacity(0.45) : Color.white.opacity(0.05))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(picked ? FleetBattleView.alert : Color.white.opacity(0.12), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
-        }
-        .buttonStyle(.plain)
-    }
-
     private var handPanel: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("COMMAND CARDS").font(Palette.title(11)).foregroundStyle(Palette.dim)
+            Text("CARDS").font(Palette.title(11)).foregroundStyle(Palette.dim)
             if let played = vm.state.played, vm.state.active == vm.human {
                 Text("In play: \(played.kind.title)").font(Palette.body(12)).foregroundStyle(Palette.accent)
             }
-            ForEach(vm.hand) { card in cardRow(card) }
+            Text("Your hand is along the bottom. Click a card to pick it, or drag it onto the star-field to play it.")
+                .font(Palette.body(11)).foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true)
             if vm.humanToAct && vm.state.phase == .playCard && vm.state.pending == nil {
                 actionButton("Play card", enabled: vm.selectedCard != nil) { vm.playSelectedCard() }
             }
@@ -171,41 +190,47 @@ struct FleetBattleView: View {
         }
     }
 
-    private func combatRow(_ card: CombatCard) -> some View {
-        let picked = vm.selectedCombat == card.id
-        return Button(action: { vm.selectCombat(card.id) }) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(card.kind.title).font(Palette.title(12)).foregroundStyle(picked ? Color.white : Palette.text)
-                    Spacer()
-                    Text("★ \(card.kind.starCost)").font(Palette.title(11)).foregroundStyle(Color.yellow)
-                }
-                Text(card.kind.summary).font(Palette.body(11)).foregroundStyle(Palette.dim)
+    @ViewBuilder private var combatPanel: some View {
+        if let card = vm.pickedCombat {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(card.kind.title.uppercased()).font(Palette.title(11)).foregroundStyle(Color.yellow)
+                Text(vm.combatHint).font(Palette.body(11)).foregroundStyle(Palette.accent)
                     .fixedSize(horizontal: false, vertical: true)
+                if vm.canPlayPickedCombat {
+                    actionButton("Play combat card") { vm.playPickedCombat() }
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-            .background(picked ? Color.yellow.opacity(0.22) : Color.white.opacity(0.05))
-            .overlay(RoundedRectangle(cornerRadius: 5).stroke(picked ? Color.yellow.opacity(0.8) : Color.white.opacity(0.12), lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 5))
         }
-        .buttonStyle(.plain)
     }
 
-    @ViewBuilder private var combatPanel: some View {
-        if !vm.combatHand.isEmpty {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("COMBAT CARDS").font(Palette.title(11)).foregroundStyle(Palette.dim)
-                ForEach(vm.combatHand) { card in combatRow(card) }
-                if vm.pickedCombat != nil {
-                    Text(vm.combatHint).font(Palette.body(11)).foregroundStyle(Palette.accent)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if vm.canPlayPickedCombat {
-                        actionButton("Play combat card") { vm.playPickedCombat() }
-                    }
+    // MARK: The hand along the bottom
+
+    private var handStrip: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(vm.hand) { card in
+                FleetCardTile(title: card.kind.title, text: card.kind.summary, badge: nil,
+                              tint: FleetBattleView.alert, picked: vm.selectedCard == card.id,
+                              dimmed: !(vm.humanToAct && vm.state.phase == .playCard) || card.kind.isReaction)
+                    .onTapGesture { vm.selectCard(card.id) }
+                    .draggable("command:\(card.id)")
+            }
+            if !vm.combatHand.isEmpty {
+                Rectangle().fill(Color.white.opacity(0.25)).frame(width: 1, height: 130)
+                ForEach(vm.combatHand) { card in
+                    FleetCardTile(title: card.kind.title, text: card.kind.summary, badge: "★\(card.kind.starCost)",
+                                  tint: Color.yellow, picked: vm.selectedCombat == card.id,
+                                  dimmed: !FleetEngine.canPlay(card.kind, vm.human, in: vm.state))
+                        .onTapGesture { vm.selectCombat(card.id) }
+                        .draggable("combat:\(card.id)")
                 }
             }
         }
+        .padding(.horizontal, 14)
+        .padding(.top, 26)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity)
+        .background(LinearGradient(colors: [Color.clear, Color.black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false))
     }
 
     @ViewBuilder private var unitPanel: some View {
@@ -220,6 +245,9 @@ struct FleetBattleView: View {
                 if vm.humanToAct && FleetEngine.canMove(u, in: vm.state) && FleetEngine.fullImpulseUseful(u, in: vm.state) {
                     actionButton(vm.fullImpulse ? "Full impulse: ON (2 ★, +1 hex)" : "Full impulse: off",
                                  enabled: vm.state.starCount(vm.human) >= 2) { vm.toggleFullImpulse() }
+                }
+                if u.cloaked && vm.humanToAct && FleetEngine.canMove(u, in: vm.state) {
+                    actionButton("Drop the cloak (in place of moving)") { vm.send(.uncloak(u.id)) }
                 }
                 if u.redAlertMarker && vm.humanToAct && vm.state.moved.isEmpty && !vm.state.battleStarted {
                     actionButton("Clear red alert (\(vm.state.ordered.contains(u.id) ? 1 : 2) ★)") { vm.clearMarker() }
@@ -286,8 +314,7 @@ struct FleetBattleView: View {
     }
 
     private var footer: some View {
-        let ready = vm.humanToAct && vm.state.pending == nil
-            && (vm.state.phase == .action || vm.state.phase == .order)
+        let ready = vm.canEndTurn
         return VStack(spacing: 6) {
             Text("END TURN").font(Palette.title(10)).foregroundStyle(Palette.dim)
             HStack(spacing: 6) {
@@ -320,5 +347,46 @@ struct FleetBattleView: View {
         .padding(34)
         .background(Color.black.opacity(0.82))
         .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// One card in the hand: a small tile that lifts when the pointer is over it and can be dragged.
+struct FleetCardTile: View {
+    let title: String
+    let text: String
+    let badge: String?
+    let tint: Color
+    let picked: Bool
+    let dimmed: Bool
+    @State private var hovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .top, spacing: 2) {
+                Text(title.uppercased()).font(Palette.title(10)).foregroundStyle(Color.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 2)
+                if let badge {
+                    Text(badge).font(Palette.title(10)).foregroundStyle(Color.yellow)
+                }
+            }
+            Rectangle().fill(tint.opacity(0.7)).frame(height: 1.5)
+            Text(text).font(Palette.body(9.5)).foregroundStyle(Palette.text.opacity(0.9))
+                .lineLimit(hovering ? 14 : 7)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(width: 122, height: 150, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.07, green: 0.08, blue: 0.14)))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(picked ? tint : tint.opacity(0.5), lineWidth: picked ? 2.5 : 1))
+        .shadow(color: picked ? tint.opacity(0.7) : Color.black.opacity(0.6), radius: picked ? 10 : 4)
+        .opacity(dimmed && !hovering ? 0.6 : 1)
+        .contentShape(RoundedRectangle(cornerRadius: 8))
+        .scaleEffect(hovering ? 1.25 : 1, anchor: .bottom)
+        .offset(y: picked ? -10 : 0)
+        .zIndex(hovering ? 2 : (picked ? 1 : 0))
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .onHover { hovering = $0 }
     }
 }

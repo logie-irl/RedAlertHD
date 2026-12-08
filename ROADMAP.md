@@ -20,6 +20,10 @@ that compiles, passes its tests and can be played.
 - 59 of 60 command cards; 32 of 50 combat cards with star costs; end-of-turn choice.
 - Next: First Strike and the 14 reaction and choice combat cards.
 
+## 0.5 — The decks, second part, and cards you can drag (written, awaiting the first build)
+- All 60 command cards; 46 of 50 combat cards; card tiles along the bottom, drag to play.
+- Next: Phase Interception, Boarding Party, Fighter Swarm; then objectives and fleet building.
+
 ## Original outline (kept for reference)
 ### The board and the ships
 - Board 13 wide by 11 deep; side half-hexes out of play; three sectors.

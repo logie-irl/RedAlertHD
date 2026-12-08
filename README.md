@@ -11,7 +11,7 @@ drawn in code; rules are implemented from the owner's own copy of the game.
 
 ## Status
 
-Version 0.4. **Fleet Battle** on the main menu plays a practice battle against the
+Version 0.5. **Fleet Battle** on the main menu plays a practice battle against the
 computer on Red Alert's own rules (`Sources/FleetCore`): the 13 by 11 star-field,
 the nine core units, battle dice, red alerts, star tokens and the sector command
 cards. The tactic cards, the combat deck, objectives and fleet building are still to
@@ -24,7 +24,7 @@ The screens inherited from *The Great War* are still present and will be removed
 cd ~/RedAlertHD
 swift build 2>&1 | grep -E "error|Build" | tail -40
 swift test 2>&1 | grep -E "error|failed|Executed" | tail -20
-VERSION=0.4 bash Tools/make-app.sh 2>&1 | grep -E "error|Build|Installed"
+VERSION=0.5 bash Tools/make-app.sh 2>&1 | grep -E "error|Build|Installed"
 ```
 
 The last command installs `Red Alert.app`. It is a separate app from The Great War,

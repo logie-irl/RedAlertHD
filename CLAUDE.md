@@ -90,6 +90,20 @@ Hard rules:
 - Still to do in the decks: First Strike and the 14 reaction / choice combat cards
   (they need a decision window before and after the roll).
 
+### 2026-12-08: session 1, continued (reaction cards, cards as tiles)
+- Version 0.5, **uncompiled, and 0.4 was never reported built**: First Strike and 11
+  more combat titles (see RULES_IMPLEMENTATION.md); only Phase Interception, Boarding
+  Party and Fighter Swarm remain.
+- An attack now runs in stages in `Engine.swift`: `resolve` (declare: the target's
+  owner may answer, `Pending.declared`) → roll → `afterRoll` (`Pending.rolled`:
+  attacker first, then the target's owner) → `applyRoll` → red alert → `afterDefence`
+  → `close`. A defender battling first is an engagement of kind `.first`; the attack
+  it interrupts waits in `state.suspended` and `close` resumes it.
+- Battle screen: the hand is a strip of card tiles along the bottom of the star-field
+  (`FleetCardTile`): hover lifts a card, click picks it, drag onto the field plays it
+  (`FleetViewModel.drop`, which asks the scene for the hex under the pointer). The
+  scene fits the board above the strip (`FleetScene.bottomInset`).
+
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
   text, campaign catalogue, tutorial, skirmish and editor.

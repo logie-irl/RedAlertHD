@@ -175,23 +175,26 @@ Built (◐ until the tests have passed on the Mac):
 - Flagship: cap fighters, confirmation roll, command card lost when destroyed.
 - Asteroid fields, planet groups, debris.
 - Victory by points or by units destroyed.
-- Command cards: 29 of the 30 titles (59 of 60 cards). All sector and class cards,
-  plus Battle Line, Command Vessel, Counter-Attack, Direct from Star Base, I'm in
-  Command, Light Speed, Light Up the Stars, Move Combat Move, Point Blank, Warp Charge.
-- Combat cards: 21 of the 35 titles (32 of 50 cards), with star costs, one play per
+- Command cards: all 30 titles, 60 cards. First Strike is held and played in the
+  opponent's turn when a close-quarters combat is declared; it is replaced at the
+  end of that turn.
+- Combat cards: 32 of the 35 titles (46 of 50 cards), with star costs, one play per
   side per turn, the end-of-turn choice (two stars, or one star and a card) and
-  turning a card in for a star. Built: Improved Logistics, Trouble with Parasites,
-  Full Impulse, Cap Fighter Second Wave, Order Flagship / Battleship / Cruiser /
-  Destroyer, Battle Plan, the five Lock On Target cards, Fire Torpedoes, Phaser
-  Broadside, Light Speed, Warp Attack, Battle Fury, Battle Back, Superior Engineers.
+  turning a card in for a star.
+  - With the command card: Improved Logistics, Trouble with Parasites, Full Impulse,
+    Cap Fighter Second Wave, the four Order cards, Battle Plan, Combat Card
+    Espionage, Counter Intelligence.
+  - On a unit or an attack: Light Speed, Warp Attack, Cloaking Device, the five
+    Lock On Target cards, Fire Torpedoes, Phaser Broadside, Battle Fury.
+  - Answers to a declared attack: Ambush, Hold Your Fire, Simultaneous Battle,
+    Fighter Evade, Warp Escape.
+  - After the roll: Capital Ship Super Phaser, Evasive Manoeuvres.
+  - Other answers: Battle Back, Superior Engineers, Transmission Jam.
 - A plain computer opponent; whole-game self-play tests; replay from the command list.
 
 Not built yet:
-- First Strike (command card) and the 14 combat titles that break into an attack or
-  need a choice of cards: Ambush, Evasive Manoeuvres, Fighter Evade, Hold Your Fire,
-  Simultaneous Battle, Warp Escape, Phase Interception, Transmission Jam, Boarding
-  Party, Capital Ship Super Phaser, Cloaking Device, Fighter Swarm, Combat Card
-  Espionage, Counter Intelligence. Until then the decks leave those cards out.
+- Three combat titles (4 cards): Phase Interception, Boarding Party, Fighter Swarm.
+  Until then the combat deck leaves them out.
 - Choosing the first player by revealing cards (the scenario names who starts).
 - Retiring by choice when red alerts are rolled without a hit.
 - Scenario objectives; task forces, purchases, hidden deployment.
@@ -210,6 +213,20 @@ Readings made for the cards (to confirm):
   was played and the flagship is ordered.
 - Point Blank and Warp Charge keep their no-ranged rule for a bonus combat too.
 - Battle Plan on a Scout: one unit in each sector.
+- A pause to ask the other player about a card tells the attacker that a card is
+  held. The board game has the same tell (the player thinks), but here it is exact.
+- First Strike: the attacker still fights afterwards if it was not destroyed or
+  driven off; unlike Ambush, the first striker may then also battle back.
+- Simultaneous Battle: the attacker's dice are rolled first and kept, the target
+  then rolls and its result is applied, then the attacker's kept dice are applied,
+  even if the attacker has since been destroyed or driven off.
+- Hold Your Fire: the stars go straight to the opponent, not through the pool.
+- Cloaking Device: the cloak lasts until a hit breaks it or the unit drops it in
+  place of a move; while cloaked the unit moves 4 hexes through any unit whenever it
+  is ordered. The reference site's cloaking FAQ has not been read yet.
+- Warp Escape uses the unit's own baseline.
+- Counter Intelligence does not use up the turn's combat card play, so the card
+  taken can be played at once.
 
 Readings made while building (to confirm):
 - A second hit on a flagship in the same roll, after its last cap fighter goes, is

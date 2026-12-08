@@ -18,6 +18,10 @@ final class FleetScene: SKScene {
     static var hexWidth: CGFloat { radius * 1.7320508 }
 
     var onTap: ((Hex) -> Void)?
+    /// Height in points along the bottom that the hand of cards covers: the board is fitted above it.
+    var bottomInset: CGFloat = 0 {
+        didSet { fitCamera() }
+    }
 
     private let world = SKNode()
     private let gridLayer = SKNode()
@@ -77,9 +81,10 @@ final class FleetScene: SKScene {
     private func fitCamera() {
         guard size.width > 10, size.height > 10 else { return }
         let rect = boardRect
-        let scale = max(rect.width * 1.05 / size.width, rect.height * 1.05 / size.height)
+        let room = max(80, size.height - bottomInset)
+        let scale = max(rect.width * 1.05 / size.width, rect.height * 1.05 / room)
         cam.setScale(scale)
-        cam.position = CGPoint(x: rect.midX, y: rect.midY)
+        cam.position = CGPoint(x: rect.midX, y: rect.midY - bottomInset * scale / 2)
     }
 
     override func didMove(to view: SKView) {
@@ -91,7 +96,17 @@ final class FleetScene: SKScene {
     }
 
     override func mouseDown(with event: NSEvent) {
-        let p = event.location(in: world)
+        if let h = hex(at: event.location(in: world)) { onTap?(h) }
+    }
+
+    /// The hex the pointer is over right now (used when a card is dropped on the field).
+    func hexUnderMouse() -> Hex? {
+        guard let view = self.view, let window = view.window else { return nil }
+        let inView = view.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        return hex(at: convertPoint(fromView: inView))
+    }
+
+    private func hex(at p: CGPoint) -> Hex? {
         var best: Hex? = nil
         var bestDistance = FleetScene.radius * 0.95
         for h in board.allHexes {
@@ -102,7 +117,7 @@ final class FleetScene: SKScene {
                 best = h
             }
         }
-        if let h = best { onTap?(h) }
+        return best
     }
 
     // MARK: Drawing the field
@@ -305,6 +320,16 @@ final class FleetScene: SKScene {
                 node.addChild(s)
             }
         }
+        // A cloaked unit is drawn faint, inside a pale ring.
+        node.alpha = u.cloaked ? 0.45 : 1
+        if u.cloaked {
+            let veil = SKShapeNode(circleOfRadius: FleetScene.radius * 0.74)
+            veil.strokeColor = SKColor(red: 0.5, green: 0.95, blue: 0.9, alpha: 0.9)
+            veil.lineWidth = 1.5
+            veil.fillColor = SKColor(red: 0.3, green: 0.9, blue: 0.85, alpha: 0.12)
+            veil.zPosition = -1
+            node.addChild(veil)
+        }
         if u.redAlertMarker {
             let ring = SKShapeNode(circleOfRadius: FleetScene.radius * 0.80)
             ring.strokeColor = SKColor(red: 1, green: 0.15, blue: 0.1, alpha: 0.95)
@@ -345,7 +370,7 @@ final class FleetScene: SKScene {
                 unitLayer.addChild(node)
                 unitNodes[u.id] = node
             }
-            let signature = "\(u.type.rawValue)|\(u.ships)|\(u.redAlertMarker)"
+            let signature = "\(u.type.rawValue)|\(u.ships)|\(u.redAlertMarker)|\(u.cloaked)"
             if signatures[u.id] != signature {
                 build(u, into: node)
                 signatures[u.id] = signature

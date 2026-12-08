@@ -115,6 +115,8 @@ public struct FleetUnit: Codable, Identifiable, Equatable, Sendable {
     public var ships: Int
     public var position: Hex
     public var redAlertMarker: Bool
+    /// Under a cloaking device.
+    public var cloaked: Bool
 
     public init(id: Int, faction: Faction, type: ShipType, heavy: Bool = false, at position: Hex) {
         self.id = id
@@ -123,6 +125,7 @@ public struct FleetUnit: Codable, Identifiable, Equatable, Sendable {
         self.heavy = type == .flagship ? false : heavy
         self.position = position
         self.redAlertMarker = false
+        self.cloaked = false
         self.ships = FleetUnit.startingShips(type, heavy: heavy)
     }
 

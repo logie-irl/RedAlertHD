@@ -14,10 +14,16 @@ public enum CombatTiming: String, Codable, Sendable {
     case onBattleBack
     /// When one of your units faces a red alert.
     case onRedAlert
+    /// When the enemy declares a combat against one of your units, before the dice.
+    case onDeclared
+    /// Straight after a combat roll.
+    case afterRoll
+    /// When the enemy plays a command card.
+    case onCommand
 }
 
-/// The combat cards built so far: 21 titles, 32 of the 50 cards. The reaction cards that break
-/// into an attack before or after the roll are still to come (see Data/combat-cards.json).
+/// The combat cards built so far: 32 titles, 46 of the 50 cards. Still to come: Phase
+/// Interception, Boarding Party and Fighter Swarm (see Data/combat-cards.json).
 /// Star costs are those supplied by the owner and still await a check against the cards.
 public enum CombatKind: String, Codable, CaseIterable, Sendable {
     case improvedLogistics, troubleWithParasites, fullImpulse, capFighterSecondWave
@@ -25,6 +31,9 @@ public enum CombatKind: String, Codable, CaseIterable, Sendable {
     case lockOnFlagship, lockOnBattleship, lockOnCruiser, lockOnDestroyer, lockOnFighter
     case fireTorpedoes, phaserBroadside, lightSpeed, warpAttack
     case battleFury, battleBack, superiorEngineers
+    case ambush, holdYourFire, simultaneousBattle, fighterEvade, warpEscape
+    case evasiveManoeuvres, capitalShipSuperPhaser, transmissionJam
+    case combatCardEspionage, counterIntelligence, cloakingDevice
 
     public var title: String {
         switch self {
@@ -49,6 +58,17 @@ public enum CombatKind: String, Codable, CaseIterable, Sendable {
         case .battleFury: return "Battle Fury"
         case .battleBack: return "Battle Back"
         case .superiorEngineers: return "Superior Engineers"
+        case .ambush: return "Ambush"
+        case .holdYourFire: return "Hold Your Fire"
+        case .simultaneousBattle: return "Simultaneous Battle"
+        case .fighterEvade: return "Fighter Evade"
+        case .warpEscape: return "Warp Escape"
+        case .evasiveManoeuvres: return "Evasive Manoeuvres"
+        case .capitalShipSuperPhaser: return "Capital Ship Super Phaser"
+        case .transmissionJam: return "Transmission Jam"
+        case .combatCardEspionage: return "Combat Card Espionage"
+        case .counterIntelligence: return "Counter Intelligence"
+        case .cloakingDevice: return "Cloaking Device"
         }
     }
 
@@ -56,27 +76,33 @@ public enum CombatKind: String, Codable, CaseIterable, Sendable {
         switch self {
         case .battleFury: return 4
         case .improvedLogistics, .troubleWithParasites, .fireTorpedoes, .phaserBroadside, .lightSpeed, .warpAttack,
-             .battleBack, .superiorEngineers: return 2
+             .battleBack, .superiorEngineers, .ambush, .holdYourFire, .capitalShipSuperPhaser: return 2
         default: return 1
         }
     }
 
     public var starCost: Int {
         switch self {
-        case .improvedLogistics, .battleBack: return 0
-        case .orderFlagship, .orderBattleship, .orderCruiser, .orderDestroyer: return 1
+        case .improvedLogistics, .battleBack, .counterIntelligence: return 0
+        case .orderFlagship, .orderBattleship, .orderCruiser, .orderDestroyer, .holdYourFire: return 1
         case .lockOnFlagship, .lockOnBattleship, .lockOnCruiser, .lockOnDestroyer, .lockOnFighter,
-             .lightSpeed, .superiorEngineers: return 2
+             .lightSpeed, .superiorEngineers, .simultaneousBattle, .fighterEvade, .warpEscape,
+             .capitalShipSuperPhaser, .cloakingDevice: return 2
         case .battleFury, .battlePlan, .fireTorpedoes, .phaserBroadside, .troubleWithParasites: return 3
-        case .capFighterSecondWave, .fullImpulse, .warpAttack: return 4
+        case .capFighterSecondWave, .fullImpulse, .warpAttack, .evasiveManoeuvres, .combatCardEspionage: return 4
+        case .ambush, .transmissionJam: return 5
         }
     }
 
     public var timing: CombatTiming {
         switch self {
         case .improvedLogistics, .troubleWithParasites, .fullImpulse, .capFighterSecondWave,
-             .orderFlagship, .orderBattleship, .orderCruiser, .orderDestroyer, .battlePlan: return .withCommand
-        case .lightSpeed, .warpAttack: return .onUnit
+             .orderFlagship, .orderBattleship, .orderCruiser, .orderDestroyer, .battlePlan,
+             .combatCardEspionage, .counterIntelligence: return .withCommand
+        case .lightSpeed, .warpAttack, .cloakingDevice: return .onUnit
+        case .ambush, .holdYourFire, .simultaneousBattle, .fighterEvade, .warpEscape: return .onDeclared
+        case .evasiveManoeuvres, .capitalShipSuperPhaser: return .afterRoll
+        case .transmissionJam: return .onCommand
         case .lockOnFlagship, .lockOnBattleship, .lockOnCruiser, .lockOnDestroyer, .lockOnFighter,
              .fireTorpedoes, .phaserBroadside: return .onAttack
         case .battleFury: return .afterCloseQuarters
@@ -134,6 +160,17 @@ public enum CombatKind: String, Codable, CaseIterable, Sendable {
         case .battleFury: return "After winning a close-quarters combat: pursue into the hex and make a bonus combat."
         case .battleBack: return "When battling back: it costs 1 star in place of 2, with 1 extra die."
         case .superiorEngineers: return "When a unit (not fighters) faces red alerts: all are resolved and it need not retire."
+        case .ambush: return "When the enemy declares a close-quarters combat: your unit battles first with 1 extra die, and may not battle back."
+        case .holdYourFire: return "When the enemy declares a combat: roll 3 dice. With any stars the combat is called off and you pay the enemy that many stars."
+        case .simultaneousBattle: return "When the enemy declares a combat: both units roll at the same moment."
+        case .fighterEvade: return "When the enemy declares a combat on your fighters: they retire up to 3 hexes and the attacker loses its combat."
+        case .warpEscape: return "When the enemy declares a close-quarters combat: your unit jumps to an empty baseline hex in its sector."
+        case .evasiveManoeuvres: return "After the enemy's roll against you: ignore every blast."
+        case .capitalShipSuperPhaser: return "After your capital unit's roll: each red alert also scores a hit."
+        case .transmissionJam: return "When the enemy plays a command card: it orders only 1 unit, unless they roll a star on one die."
+        case .combatCardEspionage: return "With your command card: take up to 3 of the enemy's combat cards at random, return one, discard the rest."
+        case .counterIntelligence: return "With your command card: take one card from the combat discard pile. You may play it this turn."
+        case .cloakingDevice: return "On an ordered unit before it moves: it cloaks. Cloaked it moves 4 hexes through other units and cannot start a combat; attacks on it roll 1 die, and a hit breaks the cloak."
         }
     }
 }

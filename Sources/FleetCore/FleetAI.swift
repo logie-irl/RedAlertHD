@@ -60,6 +60,25 @@ public enum FleetAI {
             return .pursue(s.board.feature(at: e.defenderHex) == nil)
         case .keepCard(let cards):
             return .keep(cards.first?.id ?? "")
+        case .declared(let e):
+            // Strike first when a close-quarters attack comes in and the card is to hand.
+            if let card = FleetEngine.reactionCards(to: e, in: s).first(where: { $0.kind == .ambush }) { return .react(card.id) }
+            if let card = FleetEngine.firstStrike(against: e, in: s) { return .react(card.id) }
+            return .pass
+        case .rolled(let e, let faces, let attackerAsks):
+            let asker = s.unit(attackerAsks ? e.attacker : e.defender)
+            let wanted: CombatKind = attackerAsks ? .capitalShipSuperPhaser : .evasiveManoeuvres
+            let worthIt = attackerAsks ? faces.contains(.redAlert) : faces.filter { $0 == .blast }.count >= 2
+            if worthIt, let f = asker?.faction, let card = s.combatHand(f).first(where: { $0.kind == wanted }) {
+                return .react(card.id)
+            }
+            return .pass
+        case .jam:
+            return .pass
+        case .pickCombat(let cards, let espionage):
+            // Hand back the cheapest card; take the dearest.
+            let sorted = cards.sorted { $0.kind.starCost < $1.kind.starCost }
+            return .keep((espionage ? sorted.first : sorted.last)?.id ?? "")
         }
     }
 
@@ -76,10 +95,11 @@ public enum FleetAI {
 
     private static func chooseCard(in s: FleetState) -> FleetCommand {
         let hand = s.hand(s.active)
-        guard !hand.isEmpty else { return .endTurn }
-        var best = hand[0]
+        let playable = hand.filter { !$0.kind.isReaction }
+        guard !playable.isEmpty else { return .endTurn }
+        var best = playable[0]
         var bestValue = -1
-        for card in hand {
+        for card in playable {
             var t = s
             t.played = card
             t.orderCount = hand.count

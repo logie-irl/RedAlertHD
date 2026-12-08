@@ -65,6 +65,7 @@ public enum FleetEngine {
             guard s.phase == .playCard else { throw FleetError.wrongPhase }
             var hand = s.hand(s.active)
             guard let i = hand.firstIndex(where: { $0.id == id }) else { throw FleetError.noSuchCard }
+            guard !hand[i].kind.isReaction else { throw FleetError.cannotPlayCard }
             s.orderCount = hand.count
             let card = hand.remove(at: i)
             s.hands[s.active.rawValue] = hand
@@ -98,6 +99,8 @@ public enum FleetEngine {
                 ev.append(.commandRoll(me, faces))
                 gain(&s, me, 2 * faces.filter { $0 == .star }.count, &ev)
             }
+            // The other side may jam the card.
+            if canPlay(.transmissionJam, me.opponent, in: s) { s.pending = .jam }
 
         case .order(let ids):
             guard s.phase == .order else { throw FleetError.wrongPhase }
@@ -151,7 +154,13 @@ public enum FleetEngine {
         case .playCombat(let cardID, let unitID):
             try playCombat(cardID, unit: unitID, &s, &ev)
 
-        case .retire, .disregard, .engineer, .battleBack, .pursue, .keep, .battleBackWith:
+        case .uncloak(let id):
+            guard let u = s.unit(id), u.cloaked, canMove(u, in: s), let i = s.index(of: id) else { throw FleetError.cannotMove }
+            s.units[i].cloaked = false
+            s.moved.append(id)
+            ev.append(.cloakChanged(unit: id, cloaked: false))
+
+        case .retire, .disregard, .engineer, .battleBack, .pursue, .keep, .battleBackWith, .pass, .react, .evade, .escape:
             throw FleetError.nothingPending
         }
     }
@@ -231,6 +240,80 @@ public enum FleetEngine {
             // One bonus combat, unless the hex it entered forbids combat this turn.
             if s.unit(a.id) != nil && !s.enteredPlanet.contains(a.id) { s.bonus = a.id }
 
+        case (.declared(let e), .pass):
+            s.pending = nil
+            resolve(e, &s, &ev)
+
+        case (.declared(let e), .react(let cardID)):
+            try answerDeclared(e, cardID, &s, &ev)
+
+        case (.declared(let e), .evade(let cardID, let path)):
+            guard let d = s.unit(e.defender), d.type == .fighter, let i = s.index(of: d.id),
+                  let card = s.combatHand(d.faction).first(where: { $0.id == cardID }), card.kind == .fighterEvade,
+                  evadePaths(for: d, in: s).contains(path), let last = path.last else { throw FleetError.cannotPlayCard }
+            try payCombat(card, d.faction, &s, &ev)
+            s.pending = nil
+            s.units[i].position = last
+            ev.append(.retired(unit: d.id, from: d.position, path: path, blocked: 0))
+            close(e, &s, &ev)
+
+        case (.declared(let e), .escape(let cardID, let hex)):
+            guard let d = s.unit(e.defender), e.closeQuarters, let i = s.index(of: d.id),
+                  let card = s.combatHand(d.faction).first(where: { $0.id == cardID }), card.kind == .warpEscape,
+                  escapeHexes(for: d, in: s).contains(hex) else { throw FleetError.cannotPlayCard }
+            try payCombat(card, d.faction, &s, &ev)
+            s.pending = nil
+            s.units[i].position = hex
+            ev.append(.retired(unit: d.id, from: d.position, path: [hex], blocked: 0))
+            close(e, &s, &ev)
+
+        case (.rolled(let e0, let faces, let attackerAsks), .pass):
+            s.pending = nil
+            afterRoll(e0, faces, step: attackerAsks ? 1 : 2, &s, &ev)
+
+        case (.rolled(let e0, let faces, let attackerAsks), .react(let cardID)):
+            var e = e0
+            let wanted: CombatKind = attackerAsks ? .capitalShipSuperPhaser : .evasiveManoeuvres
+            guard let asker = s.unit(attackerAsks ? e.attacker : e.defender),
+                  let card = s.combatHand(asker.faction).first(where: { $0.id == cardID }), card.kind == wanted else {
+                throw FleetError.cannotPlayCard
+            }
+            try payCombat(card, asker.faction, &s, &ev)
+            s.pending = nil
+            if attackerAsks { e.superPhaser = true } else { e.evasive = true }
+            afterRoll(e, faces, step: attackerAsks ? 1 : 2, &s, &ev)
+
+        case (.jam, .pass):
+            s.pending = nil
+
+        case (.jam, .react(let cardID)):
+            let them = s.active.opponent
+            guard let card = s.combatHand(them).first(where: { $0.id == cardID }), card.kind == .transmissionJam else {
+                throw FleetError.cannotPlayCard
+            }
+            try payCombat(card, them, &s, &ev)
+            s.pending = nil
+            // One die: a star gets the orders through.
+            let face = DieFace.face(s.rng.rollDie())
+            s.jammed = face != .star
+            ev.append(.jamRoll(face: face, jammed: s.jammed))
+
+        case (.pickCombat(let cards, let espionage), .keep(let id)):
+            guard let picked = cards.first(where: { $0.id == id }) else { throw FleetError.noSuchCard }
+            let me = s.active
+            s.pending = nil
+            if espionage {
+                // The chosen card goes back to its owner; the rest are discarded.
+                s.combatHands[me.opponent.rawValue, default: []].append(picked)
+                s.combatDiscard.append(contentsOf: cards.filter { $0.id != id })
+            } else {
+                // Counter Intelligence: the chosen card comes out of the discard pile, and may
+                // still be played this turn.
+                s.combatDiscard.removeAll { $0.id == id }
+                s.combatHands[me.rawValue, default: []].append(picked)
+                s.combatPlayed.removeAll { $0 == me.rawValue }
+            }
+
         case (.keepCard(let cards), .keep(let id)):
             guard cards.contains(where: { $0.id == id }) else { throw FleetError.noSuchCard }
             s.pending = nil
@@ -261,6 +344,13 @@ public enum FleetEngine {
         } else {
             gain(&s, me, 2, &ev)
         }
+        // A First Strike played this turn is replaced now.
+        for raw in s.replacements {
+            if let c = draw(&s) { s.hands[raw, default: []].append(c) }
+        }
+        s.replacements = []
+        s.suspended = nil
+        s.jammed = false
         s.effective = nil
         s.mirrored = false
         s.allowance = [:]
@@ -360,6 +450,8 @@ public enum FleetEngine {
             if card.kind == .battlePlan {
                 guard let kind = s.kindInPlay, kind.acceptsBattlePlan else { throw FleetError.cannotPlayCard }
             }
+            if card.kind == .counterIntelligence && s.combatDiscard.isEmpty { throw FleetError.cannotPlayCard }
+            if card.kind == .combatCardEspionage && s.combatHand(me.opponent).isEmpty { throw FleetError.cannotPlayCard }
             try payCombat(card, me, &s, &ev)
             switch card.kind {
             case .improvedLogistics:
@@ -379,6 +471,22 @@ public enum FleetEngine {
                 }
             case .battlePlan:
                 s.battlePlan = true
+            case .counterIntelligence:
+                s.pending = .pickCombat(s.combatDiscard.filter { $0.id != card.id }, espionage: false)
+                if case .pickCombat(let options, _)? = s.pending, options.isEmpty {
+                    s.pending = nil
+                    s.combatPlayed.removeAll { $0 == me.rawValue }
+                }
+            case .combatCardEspionage:
+                var theirs = s.combatHand(me.opponent)
+                s.rng.shuffle(&theirs)
+                let taken = Array(theirs.prefix(3))
+                s.combatHands[me.opponent.rawValue] = Array(theirs.dropFirst(3))
+                if taken.count == 1 {
+                    s.combatHands[me.opponent.rawValue, default: []].append(taken[0])
+                } else {
+                    s.pending = .pickCombat(taken, espionage: true)
+                }
             default:
                 if let type = card.kind.ordersType { s.extraOrderTypes.append(type) }
             }
@@ -386,7 +494,14 @@ public enum FleetEngine {
             guard s.phase == .action, let id = unitID, let u = s.unit(id), u.faction == me,
                   s.ordered.contains(id), !s.moved.contains(id), !s.fought.contains(id) else { throw FleetError.cannotPlayCard }
             try payCombat(card, me, &s, &ev)
-            if card.kind == .lightSpeed { s.lightSpeedUnits.append(id) } else { s.warpAttackUnits.append(id) }
+            if card.kind == .cloakingDevice {
+                if let i = s.index(of: id) { s.units[i].cloaked = true }
+                ev.append(.cloakChanged(unit: id, cloaked: true))
+            } else if card.kind == .lightSpeed {
+                s.lightSpeedUnits.append(id)
+            } else {
+                s.warpAttackUnits.append(id)
+            }
         default:
             throw FleetError.cannotPlayCard
         }
@@ -418,7 +533,7 @@ public enum FleetEngine {
 
     private static func endTurn(drawCombat: Bool, discard: String?, _ s: inout FleetState, _ ev: inout [FleetEvent]) throws {
         let me = s.active
-        let emptyHanded = s.phase == .playCard && s.hand(me).isEmpty
+        let emptyHanded = s.phase == .playCard && s.hand(me).allSatisfy { $0.kind.isReaction }
         guard s.phase == .action || s.phase == .order || emptyHanded else { throw FleetError.wrongPhase }
         if let id = discard {
             // A combat card may be turned in for a star if none was played this turn.
@@ -483,6 +598,7 @@ public enum FleetEngine {
     /// If the set can be ordered: the units among them that an Order combat card accounts for.
     static func orderPlan(_ ids: [Int], in s: FleetState) -> [Int]? {
         guard s.played != nil, Set(ids).count == ids.count else { return nil }
+        if s.jammed && ids.count > 1 { return nil }
         var units: [FleetUnit] = []
         for id in ids {
             guard let u = s.unit(id), u.faction == s.active else { return nil }
@@ -612,6 +728,7 @@ public enum FleetEngine {
     /// A set movement (light speed, warp) for this unit, if a card gives it one.
     private static func setMove(_ u: FleetUnit, in s: FleetState) -> Int? {
         guard u.faction == s.active else { return nil }
+        if u.cloaked { return 4 }
         if s.lightSpeedUnits.contains(u.id) { return 5 }
         if s.warpAttackUnits.contains(u.id) { return 3 }
         return rules(for: u, in: s).moveSet
@@ -650,7 +767,7 @@ public enum FleetEngine {
                     let feature = s.board.feature(at: n)
                     if let other = s.unit(at: n) {
                         // Light speed may pass through friendly units, but not stop on them.
-                        if r.passFriends && other.faction == u.faction && feature == nil {
+                        if (u.cloaked || (r.passFriends && other.faction == u.faction)) && feature == nil {
                             seen.insert(n)
                             routes[n] = base + [n]
                             next.append(n)
@@ -716,7 +833,7 @@ public enum FleetEngine {
 
     /// Dice the attacker would roll at this target now, or nil if the attack is not allowed.
     public static func attackDice(attacker a: FleetUnit, target d: FleetUnit, in s: FleetState) -> Int? {
-        guard a.faction != d.faction else { return nil }
+        guard a.faction != d.faction, !a.cloaked else { return nil }
         // A unit that entered a planet this turn may not combat, unless it is a fighter unit.
         if s.enteredPlanet.contains(a.id) && a.type != .fighter { return nil }
         let r = a.position.distance(to: d.position)
@@ -772,34 +889,224 @@ public enum FleetEngine {
                 faces.filter { $0 == .star }.count, faces.filter { $0 == .redAlert }.count)
     }
 
-    private static func resolve(_ e0: Engagement, _ s: inout FleetState, _ ev: inout [FleetEvent]) {
-        var e = e0
+    /// Dice for this attack with the card bonuses, or nil if it cannot be made.
+    private static func diceCount(_ e: Engagement, in s: FleetState) -> Int? {
         guard let a = s.unit(e.attacker), let d = s.unit(e.defender),
-              let base = attackDice(attacker: a, target: d, in: s) else { return }
-        // Extra dice from the command card (ordered units only) and from a combat card.
+              let base = attackDice(attacker: a, target: d, in: s) else { return nil }
+        // An attack on a cloaked unit rolls a single die.
+        if d.cloaked { return 1 }
         var n = base + e.extraDice
-        if e.kind != .battleBack && a.faction == s.active {
+        if e.kind != .battleBack && e.kind != .first && a.faction == s.active {
             let r = rules(for: a, in: s)
             n += r.allBonus
             if e.kind == .ordered && e.closeQuarters && !(r.closeBonusSkipsFighters && a.type == .fighter) {
                 n += r.closeBonus
             }
         }
+        return n
+    }
+
+    /// The end of an attack. If it was a defender battling first, the attack it interrupted goes on.
+    private static func close(_ e: Engagement, _ s: inout FleetState, _ ev: inout [FleetEvent]) {
+        s.pending = nil
+        guard e.kind == .first, let waiting = s.suspended else { return }
+        s.suspended = nil
+        guard s.winner == nil else { return }
+        if let faces = waiting.preRolled {
+            // Simultaneous Battle: the attacker's dice were rolled at the same moment and stand.
+            applyRoll(waiting, faces, &s, &ev)
+            return
+        }
+        // Otherwise the attacker fights only if it is still there and was not driven off.
+        guard let a = s.unit(waiting.attacker), a.position == waiting.attackerHex,
+              let d = s.unit(waiting.defender), d.position == waiting.defenderHex else { return }
+        resolve(waiting, &s, &ev)
+    }
+
+    /// Combat cards the target's owner could play against this declared attack.
+    public static func reactionCards(to e: Engagement, in s: FleetState) -> [CombatCard] {
+        guard e.kind == .ordered || e.kind == .bonus, let a = s.unit(e.attacker), let d = s.unit(e.defender) else { return [] }
+        let canReply = attackDice(attacker: d, target: a, in: s) != nil
+        return s.combatHand(d.faction).filter { card in
+            guard card.kind.timing == .onDeclared, canPlay(card.kind, d.faction, in: s) else { return false }
+            switch card.kind {
+            case .ambush: return e.closeQuarters && canReply
+            case .simultaneousBattle: return canReply
+            case .fighterEvade: return d.type == .fighter && !evadePaths(for: d, in: s).isEmpty
+            case .warpEscape: return e.closeQuarters && !escapeHexes(for: d, in: s).isEmpty
+            default: return true
+            }
+        }
+    }
+
+    /// A First Strike command card the target's owner could play against this attack.
+    public static func firstStrike(against e: Engagement, in s: FleetState) -> CommandCard? {
+        guard e.kind == .ordered || e.kind == .bonus, e.closeQuarters,
+              let a = s.unit(e.attacker), let d = s.unit(e.defender),
+              attackDice(attacker: d, target: a, in: s) != nil else { return nil }
+        return s.hand(d.faction).first { $0.kind == .firstStrike }
+    }
+
+    /// Where fighters may go with Fighter Evade: up to 3 hexes back, through friends.
+    public static func evadePaths(for u: FleetUnit, in s: FleetState) -> [[Hex]] {
+        let dir = u.faction.baselineAtTop ? -1 : 1
+        var found: [[Hex]] = []
+        func walk(_ path: [Hex], _ at: Hex) {
+            if let last = path.last, s.unit(at: last) == nil { found.append(path) }
+            guard path.count < 3 else { return }
+            for n in at.neighbors() where n.row == at.row + dir {
+                guard s.board.contains(n), s.board.feature(at: n) != .debris else { continue }
+                if let other = s.unit(at: n), other.faction != u.faction { continue }
+                walk(path + [n], n)
+            }
+        }
+        walk([], u.position)
+        return found
+    }
+
+    /// Where Warp Escape may put a unit: an empty hex of its own baseline, in its own sector.
+    public static func escapeHexes(for u: FleetUnit, in s: FleetState) -> [Hex] {
+        let row = s.board.baselineRow(for: u.faction)
+        let mine = s.board.sectors(of: u.position, for: u.faction)
+        var out: [Hex] = []
+        for col in 0..<s.board.rowWidth(row) {
+            let h = Hex(col, row)
+            guard s.unit(at: h) == nil, s.board.feature(at: h) != .debris else { continue }
+            if s.board.sectors(of: h, for: u.faction).contains(where: { mine.contains($0) }) { out.append(h) }
+        }
+        return out
+    }
+
+    /// Ambush, First Strike, Simultaneous Battle and Hold Your Fire, by card id.
+    private static func answerDeclared(_ e: Engagement, _ cardID: String, _ s: inout FleetState, _ ev: inout [FleetEvent]) throws {
+        guard let d = s.unit(e.defender), let a = s.unit(e.attacker) else { throw FleetError.illegalResponse }
+        var extra = 0
+        var waiting = e
+        if let strike = firstStrike(against: e, in: s), strike.id == cardID {
+            // A command card: out of the hand now, replaced at the end of the turn.
+            s.hands[d.faction.rawValue]?.removeAll { $0.id == cardID }
+            s.discard.append(strike)
+            s.replacements.append(d.faction.rawValue)
+            ev.append(.cardPlayed(d.faction, strike))
+        } else {
+            guard let card = reactionCards(to: e, in: s).first(where: { $0.id == cardID }) else { throw FleetError.cannotPlayCard }
+            switch card.kind {
+            case .ambush:
+                try payCombat(card, d.faction, &s, &ev)
+                extra = 1
+                waiting.noBattleBack = true
+            case .simultaneousBattle:
+                guard let n = diceCount(e, in: s) else { throw FleetError.cannotPlayCard }
+                try payCombat(card, d.faction, &s, &ev)
+                var faces: [DieFace] = []
+                for _ in 0..<n { faces.append(DieFace.face(s.rng.rollDie())) }
+                waiting.preRolled = faces
+                waiting.noBattleBack = true
+            case .holdYourFire:
+                try payCombat(card, d.faction, &s, &ev)
+                var faces: [DieFace] = []
+                for _ in 0..<3 { faces.append(DieFace.face(s.rng.rollDie())) }
+                let stars = faces.filter { $0 == .star }.count
+                let held = stars > 0 && s.starCount(d.faction) >= stars
+                ev.append(.ceasefire(faces: faces, held: held))
+                s.pending = nil
+                if held {
+                    // The stars go across the table and the combat does not happen.
+                    s.stars[d.faction.rawValue, default: 0] -= stars
+                    s.stars[a.faction.rawValue, default: 0] += stars
+                    close(e, &s, &ev)
+                } else {
+                    resolve(e, &s, &ev)
+                }
+                return
+            default:
+                throw FleetError.cannotPlayCard
+            }
+        }
+        // The target battles first; the attack waits.
+        s.pending = nil
+        s.suspended = waiting
+        var reply = Engagement(attacker: d.id, defender: a.id, closeQuarters: e.closeQuarters, kind: .first, defenderHex: a.position)
+        reply.extraDice = extra
+        reply.declaredDone = true
+        resolve(reply, &s, &ev)
+    }
+
+    private static func resolve(_ e0: Engagement, _ s: inout FleetState, _ ev: inout [FleetEvent]) {
+        var e = e0
+        guard let a = s.unit(e.attacker), s.unit(e.defender) != nil, let n = diceCount(e, in: s) else {
+            close(e, &s, &ev)
+            return
+        }
+        e.attackerHex = a.position
+        e.attackerFaction = a.faction
+        e.attackerClass = a.shipClass
+        // The target's owner may answer a declared attack before the dice are rolled.
+        if !e.declaredDone {
+            e.declaredDone = true
+            if !reactionCards(to: e, in: s).isEmpty || firstStrike(against: e, in: s) != nil {
+                s.pending = .declared(e)
+                return
+            }
+        }
         var faces: [DieFace] = []
         for _ in 0..<n { faces.append(DieFace.face(s.rng.rollDie())) }
-        let r = score(faces: faces, attacker: a.shipClass, target: d.shipClass)
+        afterRoll(e, faces, step: 0, &s, &ev)
+    }
+
+    /// After the roll: the attacker may add Super Phaser (step 0), then the target's owner may
+    /// play Evasive Manoeuvres (step 1), then the dice are read.
+    private static func afterRoll(_ e: Engagement, _ faces: [DieFace], step: Int, _ s: inout FleetState, _ ev: inout [FleetEvent]) {
+        if step <= 0, let a = s.unit(e.attacker), a.shipClass == .capital, faces.contains(.redAlert),
+           canPlay(.capitalShipSuperPhaser, a.faction, in: s) {
+            s.pending = .rolled(e, faces: faces, attackerAsks: true)
+            return
+        }
+        if step <= 1, let d = s.unit(e.defender), faces.contains(.blast),
+           canPlay(.evasiveManoeuvres, d.faction, in: s) {
+            s.pending = .rolled(e, faces: faces, attackerAsks: false)
+            return
+        }
+        applyRoll(e, faces, &s, &ev)
+    }
+
+    private static func applyRoll(_ e0: Engagement, _ faces: [DieFace], _ s: inout FleetState, _ ev: inout [FleetEvent]) {
+        var e = e0
+        guard let d = s.unit(e.defender) else {
+            close(e, &s, &ev)
+            return
+        }
+        let attacker = s.unit(e.attacker)
+        let aClass = attacker?.shipClass ?? e.attackerClass ?? .strike
+        let aFaction = attacker?.faction ?? e.attackerFaction ?? d.faction.opponent
+        let r = score(faces: faces, attacker: aClass, target: d.shipClass)
         var hits = r.hits
+        var ignored = r.blastsIgnored
+        if e.evasive {
+            // Evasive Manoeuvres: no blast counts.
+            ignored = faces.filter { $0 == .blast }.count
+            hits = faces.filter { $0 == DieFace.symbol(for: d.shipClass) }.count
+        }
         var alerts = r.redAlerts
+        // Super Phaser: each red alert also scores a hit.
+        if e.superPhaser { hits += alerts }
         // A unit already under a red alert marker takes further red alerts as hits.
         if d.redAlertMarker && hits > 0 {
-            hits += alerts
+            if !e.superPhaser { hits += alerts }
             alerts = 0
         }
-        ev.append(.attack(AttackReport(attacker: a.id, target: d.id, kind: e.kind,
-                                       range: a.position.distance(to: d.position), dice: faces, hits: hits,
-                                       blastsIgnored: r.blastsIgnored, stars: r.stars, redAlerts: alerts)))
-        if !(s.noStarGain && a.faction == s.active) { gain(&s, a.faction, r.stars, &ev) }
+        let from = attacker?.position ?? e.attackerHex ?? d.position
+        ev.append(.attack(AttackReport(attacker: e.attacker, target: d.id, kind: e.kind,
+                                       range: from.distance(to: d.position), dice: faces, hits: hits,
+                                       blastsIgnored: ignored, stars: r.stars, redAlerts: alerts)))
+        if !(s.noStarGain && aFaction == s.active) { gain(&s, aFaction, r.stars, &ev) }
         e.redAlerts = alerts
+        // A hit breaks a cloak, and the unit may not battle back against that attack.
+        if d.cloaked && hits > 0, let i = s.index(of: d.id) {
+            s.units[i].cloaked = false
+            e.noBattleBack = true
+            ev.append(.cloakChanged(unit: d.id, cloaked: false))
+        }
         let outcome = applyHits(hits, to: d.id, &s, &ev)
         if outcome.destroyed {
             e.vacated = true
@@ -964,7 +1271,7 @@ public enum FleetEngine {
             s.pending = nil
             return
         }
-        if e.kind != .battleBack, !e.vacated,
+        if e.kind == .ordered || e.kind == .bonus, !e.noBattleBack, !e.vacated,
            let d = s.unit(e.defender), let a = s.unit(e.attacker),
            s.starCount(d.faction) >= 2 || (s.starCount(d.faction) >= 1 && canPlay(.battleBack, d.faction, in: s)),
            attackDice(attacker: d, target: a, in: s) != nil {
@@ -979,6 +1286,6 @@ public enum FleetEngine {
             s.pending = .pursuit(e)
             return
         }
-        s.pending = nil
+        close(e, &s, &ev)
     }
 }

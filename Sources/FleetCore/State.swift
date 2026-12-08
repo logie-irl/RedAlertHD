@@ -6,6 +6,8 @@ public enum Phase: String, Codable, Sendable {
 
 public enum EngagementKind: String, Codable, Sendable {
     case ordered, battleBack, bonus
+    /// A defender battling first: Ambush, First Strike, Simultaneous Battle.
+    case first
 }
 
 /// One attack while it is being worked through: the roll, any red alert, the reply, the pursuit.
@@ -21,6 +23,18 @@ public struct Engagement: Codable, Equatable, Sendable {
     public var vacated: Bool
     /// Dice added by a combat card.
     public var extraDice: Int
+    /// The target may not battle back (Ambush, a broken cloak).
+    public var noBattleBack: Bool
+    /// The target's owner has had the chance to answer the declared attack.
+    public var declaredDone: Bool
+    public var superPhaser: Bool
+    public var evasive: Bool
+    /// Simultaneous Battle: the attacker's dice, rolled before the reply.
+    public var preRolled: [DieFace]?
+    /// The attacker as it stood when the attack was declared.
+    public var attackerHex: Hex?
+    public var attackerFaction: Faction?
+    public var attackerClass: ShipClass?
 
     public init(attacker: Int, defender: Int, closeQuarters: Bool, kind: EngagementKind, defenderHex: Hex) {
         self.attacker = attacker
@@ -31,6 +45,14 @@ public struct Engagement: Codable, Equatable, Sendable {
         self.redAlerts = 0
         self.vacated = false
         self.extraDice = 0
+        self.noBattleBack = false
+        self.declaredDone = false
+        self.superPhaser = false
+        self.evasive = false
+        self.preRolled = nil
+        self.attackerHex = nil
+        self.attackerFaction = nil
+        self.attackerClass = nil
     }
 }
 
@@ -45,6 +67,14 @@ public enum Pending: Codable, Equatable, Sendable {
     case pursuit(Engagement)
     /// Scout: two cards drawn, one to keep.
     case keepCard([CommandCard])
+    /// An attack has been declared: the target's owner may answer with a card before the dice.
+    case declared(Engagement)
+    /// The dice are down: first the attacker, then the target's owner, may play an after-roll card.
+    case rolled(Engagement, faces: [DieFace], attackerAsks: Bool)
+    /// A command card has been played: the other side may jam it.
+    case jam
+    /// Choose one of these combat cards: the one to hand back (espionage) or to take (counter intelligence).
+    case pickCombat([CombatCard], espionage: Bool)
 }
 
 public enum FleetCommand: Codable, Equatable, Sendable {
@@ -71,6 +101,17 @@ public enum FleetCommand: Codable, Equatable, Sendable {
     /// End the turn: either two stars, or one star and a combat card; first, optionally, turn in
     /// one combat card for a star (only if none was played this turn).
     case endTurnWith(drawCombat: Bool, discard: String?)
+    /// Decline to play a card when offered the chance.
+    case pass
+    /// Play a card in answer: Ambush, First Strike, Hold Your Fire, Simultaneous Battle,
+    /// Evasive Manoeuvres, Super Phaser, Transmission Jam.
+    case react(String)
+    /// Fighter Evade: the path the fighters retire along.
+    case evade(card: String, path: [Hex])
+    /// Warp Escape: the baseline hex to jump to.
+    case escape(card: String, to: Hex)
+    /// A cloaked unit drops its cloak in place of moving.
+    case uncloak(Int)
 }
 
 public struct AttackReport: Equatable, Sendable {
@@ -110,6 +151,11 @@ public enum FleetEvent: Equatable, Sendable {
     case commandRoll(Faction, [DieFace])
     case combatPlayed(Faction, CombatCard)
     case combatDrawn(Faction)
+    /// Hold Your Fire: the three dice, and whether the combat was called off.
+    case ceasefire(faces: [DieFace], held: Bool)
+    /// Transmission Jam: the die rolled to get the orders through.
+    case jamRoll(face: DieFace, jammed: Bool)
+    case cloakChanged(unit: Int, cloaked: Bool)
     case turnEnded(next: Faction)
     case victory(Faction)
 }
@@ -188,6 +234,12 @@ public struct FleetState: Codable, Sendable {
     public var lightSpeedUnits: [Int]
     public var warpAttackUnits: [Int]
     public var drawCombatAtEnd: Bool
+    /// An attack waiting while the target battles first.
+    public var suspended: Engagement?
+    /// The command card in play orders only one unit.
+    public var jammed: Bool
+    /// Factions (raw values) owed a command card at the end of the turn for a First Strike.
+    public var replacements: [String]
 
     public var history: [FleetCommand]
 
@@ -240,6 +292,9 @@ public struct FleetState: Codable, Sendable {
         self.lightSpeedUnits = []
         self.warpAttackUnits = []
         self.drawCombatAtEnd = false
+        self.suspended = nil
+        self.jammed = false
+        self.replacements = []
         self.history = []
     }
 
@@ -265,8 +320,15 @@ public struct FleetState: Codable, Sendable {
             return unit(e.defender)?.faction ?? active.opponent
         case .pursuit(let e):
             return unit(e.attacker)?.faction ?? active
-        case .keepCard:
+        case .keepCard, .pickCombat:
             return active
+        case .jam:
+            return active.opponent
+        case .declared(let e):
+            return unit(e.defender)?.faction ?? active.opponent
+        case .rolled(let e, _, let attackerAsks):
+            let asker = attackerAsks ? e.attacker : e.defender
+            return unit(asker)?.faction ?? active
         }
     }
 
