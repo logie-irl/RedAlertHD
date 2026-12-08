@@ -3,11 +3,20 @@
 The project starts as a copy of The Great War 3.0. Each step ends with a build
 that compiles, passes its tests and can be played.
 
-## 0.1 — Renamed copy (done in the cloud, not yet built)
+## 0.1 — Renamed copy (built on the Mac: 199 tests, installed)
 - Package, app, bundle id, data folders and titles renamed to Red Alert.
 - Still The Great War's rules and art underneath.
 
-## 0.2 — The board and the ships
+## 0.2 — The rules as a new module (written, awaiting the first test run)
+- `FleetCore`: board, ships, dice, combat, red alerts, stars, space features, sector
+  cards, a plain computer opponent. Tested on its own; the app still shows the old game.
+
+## 0.3 — The battle screen
+- A new star-field screen that plays `FleetCore`, with placeholder ships drawn in code.
+- Remove `GameCore` and the WWI screens once it works.
+
+## Original outline (kept for reference)
+### The board and the ships
 - Board 13 wide by 11 deep; side half-hexes out of play; three sectors.
 - Unit types: flagship (with cap fighters), battleship, cruiser, destroyer,
   long-range fighter, each standard or heavy. Three classes: capital, strike, fighter.

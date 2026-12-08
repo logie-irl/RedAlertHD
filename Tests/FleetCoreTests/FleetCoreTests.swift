@@ -1,0 +1,284 @@
+import XCTest
+@testable import FleetCore
+
+final class FleetCoreTests: XCTestCase {
+
+    private func game(_ units: [UnitPlacement], features: [FeaturePlacement] = [],
+                      first: Faction = .confederation, seed: UInt64 = 1) -> FleetState {
+        let sc = FleetScenario(id: "test", name: "Test", briefing: "", victoryPoints: 99,
+                               firstPlayer: first, features: features, units: units)
+        return FleetEngine.newGame(scenario: sc, seed: seed)
+    }
+
+    // MARK: Board
+
+    func testBoardIsThirteenByElevenWithShortRows() {
+        let b = Board()
+        XCTAssertTrue(b.contains(Hex(12, 0)))
+        XCTAssertTrue(b.contains(Hex(11, 1)))
+        XCTAssertFalse(b.contains(Hex(12, 1)))
+        XCTAssertFalse(b.contains(Hex(0, 11)))
+        XCTAssertEqual(b.allHexes.count, 6 * 13 + 5 * 12)
+        XCTAssertEqual(b.baselineRow(for: .commonwealth), 0)
+        XCTAssertEqual(b.baselineRow(for: .confederation), 10)
+    }
+
+    func testSectorLinesCutThroughHexesOnFullRows() {
+        let b = Board()
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(4, 0)), [.left, .centre])
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(8, 10)), [.centre, .right])
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(3, 1)), [.left])
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(4, 1)), [.centre])
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(7, 1)), [.centre])
+        XCTAssertEqual(b.sectorsFromBottom(of: Hex(8, 1)), [.right])
+        // The player along the top edge sees the board the other way round.
+        XCTAssertEqual(b.sectors(of: Hex(0, 0), for: .commonwealth), [.right])
+        XCTAssertEqual(b.sectors(of: Hex(0, 0), for: .confederation), [.left])
+    }
+
+    func testDistancesAndNeighbours() {
+        XCTAssertEqual(Hex(6, 8).distance(to: Hex(6, 4)), 4)
+        XCTAssertEqual(Hex(6, 8).distance(to: Hex(6, 5)), 3)
+        XCTAssertTrue(Hex(6, 5).neighbors().contains(Hex(6, 4)))
+        XCTAssertTrue(Hex(6, 7).neighbors().contains(Hex(6, 6)))
+        XCTAssertEqual(Hex(3, 3).neighbors().count, 6)
+    }
+
+    // MARK: Ships and dice
+
+    func testShipTablesMatchTheUnitChart() {
+        let cruiser = FleetUnit(id: 1, faction: .commonwealth, type: .cruiser, at: Hex(0, 0))
+        XCTAssertEqual(cruiser.ships, 3)
+        XCTAssertEqual(cruiser.dice(atRange: 1), 3)
+        XCTAssertEqual(cruiser.dice(atRange: 3), 2)
+        XCTAssertEqual(cruiser.dice(atRange: 4), 1)
+        XCTAssertNil(cruiser.dice(atRange: 5))
+        XCTAssertEqual(cruiser.victoryPoints, 3)
+        XCTAssertEqual(cruiser.cost, 11)
+
+        let heavy = FleetUnit(id: 2, faction: .commonwealth, type: .battleship, heavy: true, at: Hex(1, 0))
+        XCTAssertEqual(heavy.ships, 4)
+        XCTAssertEqual(heavy.victoryPoints, 7)
+        XCTAssertEqual(heavy.cost, 23)
+
+        let fighter = FleetUnit(id: 3, faction: .commonwealth, type: .fighter, at: Hex(2, 0))
+        XCTAssertEqual(fighter.dice(atRange: 2), 1)
+        XCTAssertNil(fighter.dice(atRange: 3))
+        XCTAssertEqual(fighter.type.movement, 4)
+
+        var flagship = FleetUnit(id: 4, faction: .commonwealth, type: .flagship, at: Hex(3, 0))
+        XCTAssertEqual(flagship.ships, 4)
+        XCTAssertEqual(flagship.capFighters, 3)
+        XCTAssertEqual(flagship.dice(atRange: 1), 5, "2 dice plus one per cap fighter at close quarters")
+        XCTAssertEqual(flagship.dice(atRange: 2), 3)
+        flagship.ships = 2
+        XCTAssertEqual(flagship.dice(atRange: 1), 3)
+        XCTAssertEqual(flagship.victoryPoints, 8)
+    }
+
+    func testShieldsAndManoeuvre() {
+        let a = FleetEngine.score(faces: [.blast, .blast, .capital, .star, .redAlert], attacker: .fighter, target: .capital)
+        XCTAssertEqual(a.hits, 1)
+        XCTAssertEqual(a.blastsIgnored, 2)
+        XCTAssertEqual(a.stars, 1)
+        XCTAssertEqual(a.redAlerts, 1)
+        XCTAssertEqual(FleetEngine.score(faces: [.blast, .blast], attacker: .strike, target: .capital).hits, 1)
+        XCTAssertEqual(FleetEngine.score(faces: [.blast, .fighter], attacker: .capital, target: .fighter).hits, 1)
+        XCTAssertEqual(FleetEngine.score(faces: [.blast, .strike, .capital], attacker: .strike, target: .strike).hits, 2)
+        XCTAssertEqual(FleetEngine.score(faces: [.blast], attacker: .capital, target: .capital).hits, 1)
+    }
+
+    func testDeckBuiltSoFar() {
+        let deck = CommandDeck.standard()
+        XCTAssertEqual(deck.count, 41)
+        XCTAssertEqual(Set(deck.map { $0.id }).count, 41)
+        XCTAssertEqual(deck.filter { $0.kind == .echelonRight }.count, 4)
+        XCTAssertEqual(deck.filter { $0.kind == .echelonLeft }.count, 1)
+    }
+
+    // MARK: Line of sight
+
+    func testLineOfSightBlockedByWhatLiesBetween() {
+        let clear = game([UnitPlacement(.confederation, .cruiser, 2, 6), UnitPlacement(.commonwealth, .cruiser, 6, 6)])
+        XCTAssertTrue(FleetEngine.lineOfSight(from: Hex(2, 6), to: Hex(6, 6), in: clear))
+        let blocked = game([UnitPlacement(.confederation, .cruiser, 2, 6), UnitPlacement(.commonwealth, .cruiser, 6, 6),
+                            UnitPlacement(.confederation, .fighter, 4, 6)])
+        XCTAssertFalse(FleetEngine.lineOfSight(from: Hex(2, 6), to: Hex(6, 6), in: blocked))
+    }
+
+    func testLineAlongAnEdgeNeedsBothSidesBlocked() {
+        // From (3,4) straight down to (3,6) the line runs between (2,5) and (3,5).
+        let oneSide = game([UnitPlacement(.confederation, .cruiser, 0, 10)], features: [FeaturePlacement(2, 5, .asteroid)])
+        XCTAssertTrue(FleetEngine.lineOfSight(from: Hex(3, 4), to: Hex(3, 6), in: oneSide))
+        let otherSide = game([UnitPlacement(.confederation, .cruiser, 0, 10)], features: [FeaturePlacement(3, 5, .asteroid)])
+        XCTAssertTrue(FleetEngine.lineOfSight(from: Hex(3, 4), to: Hex(3, 6), in: otherSide))
+        let both = game([UnitPlacement(.confederation, .cruiser, 0, 10)],
+                        features: [FeaturePlacement(2, 5, .asteroid), FeaturePlacement(3, 5, .asteroid)])
+        XCTAssertFalse(FleetEngine.lineOfSight(from: Hex(3, 4), to: Hex(3, 6), in: both))
+    }
+
+    // MARK: Movement
+
+    func testFighterMovesFourAndDestroyerWarpsOnlyIntoContact() {
+        var s = game([UnitPlacement(.confederation, .fighter, 6, 8), UnitPlacement(.commonwealth, .cruiser, 0, 0)])
+        let fighter = s.units[0]
+        let far = FleetEngine.reach(of: fighter, fullImpulse: false, in: s)
+        XCTAssertNotNil(far[Hex(6, 4)])
+        XCTAssertNil(far[Hex(6, 3)])
+        XCTAssertNotNil(FleetEngine.reach(of: fighter, fullImpulse: true, in: s)[Hex(6, 3)], "full impulse adds a hex")
+
+        s = game([UnitPlacement(.confederation, .destroyer, 6, 8), UnitPlacement(.commonwealth, .cruiser, 0, 0)])
+        XCTAssertNil(FleetEngine.reach(of: s.units[0], fullImpulse: false, in: s)[Hex(6, 5)], "no enemy to warp into")
+
+        s = game([UnitPlacement(.confederation, .destroyer, 6, 8), UnitPlacement(.commonwealth, .cruiser, 6, 4)])
+        let warp = FleetEngine.reach(of: s.units[0], fullImpulse: false, in: s)
+        XCTAssertNotNil(warp[Hex(6, 5)], "three hexes, ending beside the enemy")
+        XCTAssertNil(FleetEngine.reach(of: s.units[0], fullImpulse: true, in: s)[Hex(5, 4)], "full impulse does not add to a warp")
+    }
+
+    func testAsteroidsStopAMoveAndPlanetsAreEnteredFromNextDoor() {
+        var s = game([UnitPlacement(.confederation, .fighter, 6, 8), UnitPlacement(.commonwealth, .cruiser, 0, 0)],
+                     features: [FeaturePlacement(6, 7, .asteroid), FeaturePlacement(6, 6, .planet), FeaturePlacement(5, 8, .debris)])
+        var r = FleetEngine.reach(of: s.units[0], fullImpulse: false, in: s)
+        XCTAssertEqual(r[Hex(6, 7)]?.count, 1)
+        XCTAssertNil(r[Hex(6, 6)], "a planet two hexes away cannot be entered this turn")
+        XCTAssertNil(r[Hex(5, 8)], "debris is impassable")
+
+        s = game([UnitPlacement(.confederation, .fighter, 6, 7), UnitPlacement(.commonwealth, .cruiser, 0, 0)],
+                 features: [FeaturePlacement(6, 6, .planet)])
+        r = FleetEngine.reach(of: s.units[0], fullImpulse: false, in: s)
+        XCTAssertEqual(r[Hex(6, 6)]?.count, 1)
+    }
+
+    // MARK: Orders
+
+    func testUnitsOnASectorLineCountForEitherSector() {
+        var s = game([UnitPlacement(.confederation, .cruiser, 4, 10), UnitPlacement(.confederation, .cruiser, 5, 10),
+                      UnitPlacement(.confederation, .cruiser, 6, 10), UnitPlacement(.commonwealth, .cruiser, 0, 0)])
+        let ids = s.units.filter { $0.faction == .confederation }.map { $0.id }
+        s.phase = .order
+        s.played = CommandCard(id: "t1", kind: .probeCentre)
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder(ids, in: s), "Probe orders two")
+        s.played = CommandCard(id: "t2", kind: .echelonLeft)
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1]], in: s), "the unit on the line counts as left wing")
+        XCTAssertFalse(FleetEngine.canOrder([ids[1], ids[2]], in: s), "only one centre order")
+        s.played = CommandCard(id: "t3", kind: .orderFighter)
+        s.orderCount = 5
+        XCTAssertTrue(FleetEngine.canOrder([ids[0]], in: s), "no fighters: any one unit")
+        XCTAssertFalse(FleetEngine.canOrder([ids[0], ids[1]], in: s))
+        s.played = CommandCard(id: "t4", kind: .orderStrike)
+        s.orderCount = 2
+        XCTAssertTrue(FleetEngine.canOrder([ids[0], ids[1]], in: s))
+        XCTAssertFalse(FleetEngine.canOrder(ids, in: s), "as many as the cards held")
+    }
+
+    // MARK: Red alerts
+
+    func testRetirePathsRunTowardTheBaseline() {
+        let s = game([UnitPlacement(.confederation, .cruiser, 6, 9), UnitPlacement(.confederation, .cruiser, 2, 10),
+                      UnitPlacement(.commonwealth, .cruiser, 6, 2)])
+        let nearEdge = s.units[0], onEdge = s.units[1], top = s.units[2]
+        let short = FleetEngine.retirePaths(for: nearEdge, steps: 2, in: s)
+        XCTAssertEqual(short.count, 2)
+        XCTAssertTrue(short.allSatisfy { $0.count == 1 && $0[0].row == 10 }, "only one row left to retire onto")
+        XCTAssertEqual(FleetEngine.retirePaths(for: onEdge, steps: 2, in: s), [[]], "nowhere to go from the baseline")
+        let up = FleetEngine.retirePaths(for: top, steps: 2, in: s)
+        XCTAssertFalse(up.isEmpty)
+        XCTAssertTrue(up.allSatisfy { $0.count == 2 && $0[1].row == 0 })
+    }
+
+    func testFlagshipLosesCapFightersBeforeItCanBeDestroyed() {
+        var s = game([UnitPlacement(.confederation, .flagship, 6, 10), UnitPlacement(.confederation, .cruiser, 2, 10),
+                      UnitPlacement(.commonwealth, .cruiser, 6, 0)])
+        let id = s.units[0].id
+        var ev: [FleetEvent] = []
+        var out = FleetEngine.applyHits(2, to: id, &s, &ev)
+        XCTAssertEqual(out.lost, 2)
+        XCTAssertFalse(out.destroyed)
+        XCTAssertEqual(s.unit(id)?.capFighters, 1)
+        out = FleetEngine.applyHits(1, to: id, &s, &ev)
+        XCTAssertFalse(out.destroyed)
+        XCTAssertEqual(s.unit(id)?.ships, 1)
+        ev = []
+        out = FleetEngine.applyHits(1, to: id, &s, &ev)
+        let confirmed = ev.contains { if case .confirmRoll = $0 { return true } else { return false } }
+        XCTAssertTrue(confirmed, "a hit on a bare flagship is rolled again")
+        XCTAssertEqual(out.destroyed, s.unit(id) == nil)
+        if out.destroyed {
+            XCTAssertEqual(s.score(.commonwealth), 8)
+            XCTAssertEqual(s.board.feature(at: Hex(6, 10)), .debris)
+        }
+    }
+
+    // MARK: Whole games
+
+    func testDemonstrationSetsUpEighteenUnits() {
+        let s = FleetEngine.newGame(scenario: .demonstration, seed: 3)
+        XCTAssertEqual(s.units.count, 18)
+        XCTAssertEqual(s.units(of: .commonwealth).count, 9)
+        XCTAssertEqual(s.hand(.commonwealth).count, 5)
+        XCTAssertEqual(s.hand(.confederation).count, 5)
+        XCTAssertEqual(s.starCount(.commonwealth) + s.starCount(.confederation) + s.pool, 36)
+        XCTAssertTrue(s.units.allSatisfy { s.board.feature(at: $0.position) == nil })
+        XCTAssertEqual(s.active, .confederation)
+    }
+
+    func testComputerPlaysWholeGamesByTheRules() {
+        for seed in 1...6 {
+            var s = FleetEngine.newGame(scenario: .demonstration, seed: UInt64(seed))
+            var steps = 0
+            while s.winner == nil && steps < 20000 {
+                guard let c = FleetAI.nextCommand(in: s) else { break }
+                do {
+                    try FleetEngine.apply(c, to: &s)
+                } catch {
+                    XCTFail("seed \(seed) step \(steps): \(c) refused: \(error)")
+                    return
+                }
+                steps += 1
+                let positions = s.units.map { $0.position }
+                XCTAssertEqual(Set(positions).count, positions.count, "seed \(seed): two units on one hex")
+                XCTAssertTrue(s.units.allSatisfy { s.board.contains($0.position) && s.board.feature(at: $0.position) != .debris })
+                XCTAssertTrue(s.units.allSatisfy { $0.ships >= 1 && $0.ships <= $0.startingShips })
+                XCTAssertEqual(s.starCount(.commonwealth) + s.starCount(.confederation) + s.pool, 36, "seed \(seed): stars are conserved")
+            }
+            XCTAssertNotNil(s.winner, "seed \(seed): no winner after \(steps) commands, turn \(s.turn)")
+            print("FLEET seed \(seed): \(s.winner?.rawValue ?? "none") wins on turn \(s.turn), \(s.score(.commonwealth))-\(s.score(.confederation)) points, \(steps) commands")
+        }
+    }
+
+    func testReplayingTheCommandsRebuildsTheGame() throws {
+        var s = FleetEngine.newGame(scenario: .demonstration, seed: 11)
+        var steps = 0
+        while s.winner == nil && steps < 400, let c = FleetAI.nextCommand(in: s) {
+            try FleetEngine.apply(c, to: &s)
+            steps += 1
+        }
+        var r = FleetEngine.newGame(scenario: .demonstration, seed: 11)
+        for c in s.history { try FleetEngine.apply(c, to: &r) }
+        XCTAssertEqual(r.units, s.units)
+        XCTAssertEqual(r.turn, s.turn)
+        XCTAssertEqual(r.points, s.points)
+        XCTAssertEqual(r.stars, s.stars)
+        XCTAssertEqual(r.hand(.commonwealth), s.hand(.commonwealth))
+
+        let data = try JSONEncoder().encode(s)
+        let back = try JSONDecoder().decode(FleetState.self, from: data)
+        XCTAssertEqual(back.units, s.units)
+        XCTAssertEqual(back.board, s.board)
+        XCTAssertEqual(back.pending, s.pending)
+        XCTAssertEqual(back.history, s.history)
+    }
+
+    func testRefusedCommandsLeaveTheGameUntouched() {
+        var s = FleetEngine.newGame(scenario: .demonstration, seed: 5)
+        let before = s.units
+        XCTAssertThrowsError(try FleetEngine.apply(.endTurn, to: &s), "a card must be played first")
+        XCTAssertThrowsError(try FleetEngine.apply(.playCard("no-such-card"), to: &s))
+        XCTAssertThrowsError(try FleetEngine.apply(.battleBack(true), to: &s))
+        XCTAssertEqual(s.units, before)
+        XCTAssertTrue(s.history.isEmpty)
+        XCTAssertEqual(s.phase, .playCard)
+    }
+}

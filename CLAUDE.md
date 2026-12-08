@@ -17,9 +17,10 @@ Hard rules:
   list anything unverified in `RULES_IMPLEMENTATION.md`.
 
 ## Workflow
-- No Swift toolchain in the cloud. Edit here, commit, copy changed files to a
-  **fresh** staging directory, write them to the Mac, compare checksums on both
-  sides, then the owner builds (commands in README.md).
+- No Swift toolchain in the cloud. Edit here, commit, push to `origin main`; the
+  owner then runs `git pull` in `~/RedAlertHD` and builds (commands in README.md).
+  The Mac clone tracks `origin/main`. (Writing files over the bridge also works:
+  use a **fresh** staging directory and compare checksums on both sides.)
 - Never hand over a tag or `reset --hard` command before the push it depends on.
 - From the cloud only `git push origin HEAD:main` is allowed; tags are made on the Mac.
 
@@ -48,6 +49,18 @@ Hard rules:
 - The site's fetch limit allows about three pages at a time.
 - GitHub repository: https://github.com/logie-irl/RedAlertHD (created by the owner).
   Mac folder: `~/RedAlertHD` (connected to the session; first delivery made, awaiting the first build).
+
+### 2026-12-08: session 1, continued
+- First Mac build of the renamed copy: clean, 199 tests, installed as Red Alert 0.1.
+- Decision: write Red Alert's rules as a new module, `FleetCore`, beside the old
+  `GameCore`, so the app keeps building while the rules are tested. Next step is a
+  new battle screen on `FleetCore`; then `GameCore` and the WWI screens are deleted.
+  Type names differ on purpose (`Hex`, `FleetState`, `FleetEngine`, `FleetUnit`) so
+  both modules can be imported side by side during the change-over.
+- `FleetCore` 0.2 written blind (about 1,400 lines plus tests): see the "What the
+  new rules module covers" section of RULES_IMPLEMENTATION.md. **Uncompiled.**
+- The owner supplied combat card star costs; they came from another AI assistant and
+  the cited site does not show costs, so they are stored as provisional.
 
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play

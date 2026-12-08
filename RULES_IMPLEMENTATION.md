@@ -146,10 +146,50 @@ stored in my own words in `Data/`:
   command card (up to 4 units, may pass through friends) and a combat card (1 unit).
 
 ## Still needed from the owner's cards
-1. **Star cost of each combat card.** The site does not give them.
+1. **Star costs to be checked.** The owner supplied a full table on 2026-12-08 and it
+   is entered in `Data/combat-cards.json`, but it came from another AI assistant
+   citing the reference site, whose pages show no star costs. Treat as provisional
+   until read off the physical cards.
 2. A check of the entries marked `toConfirm` in the data files: Outflanked's
    count, the fire-back in Move, Combat, Move, how long a cloak lasts, and which
    baseline Warp Escape uses.
+
+## What the new rules module covers (version 0.2)
+`Sources/FleetCore` is a new, self-contained rules engine with its own tests
+(`Tests/FleetCoreTests`). The app does not use it yet. Written without a compiler
+and checked only by the owner's test run.
+
+Built (◐ until the tests have passed on the Mac):
+- Board 13 by 11 with short rows, sectors with shared line hexes, baselines.
+- All nine core units with class, figures, movement, dice by range, cost, points.
+- The six-faced die; hits by class symbol; shields and manoeuvre.
+- Play a card, order (sector lines count either way), move, combat, end turn.
+- Destroyer warp, full impulse, no moving once combat has begun.
+- Ranged and close-quarters combat; must fight an adjacent enemy; line of sight
+  including the both-sides rule along hex edges.
+- Stars from star faces; the pool of 36; end-of-turn two stars.
+- Red alerts: retire two hexes each toward the baseline with a choice of path,
+  dice for passing through units and asteroids, a ship lost per blocked hex,
+  disregard beside a flagship, engineering repair, markers and their removal.
+- Battle back; destroyer pursuit and bonus combat.
+- Flagship: cap fighters, confirmation roll, command card lost when destroyed.
+- Asteroid fields, planet groups, debris.
+- Victory by points or by units destroyed.
+- Command cards: all 16 sector titles and the three class cards (41 of 60 cards).
+- A plain computer opponent; whole-game self-play tests; replay from the command list.
+
+Not built yet:
+- The 11 tactic command titles (19 cards) and the whole combat deck.
+- End-of-turn choice of a combat card; discarding a combat card for a star.
+- Choosing the first player by revealing cards (the scenario names who starts).
+- Retiring by choice when red alerts are rolled without a hit.
+- Scenario objectives; task forces, purchases, hidden deployment.
+
+Readings made while building (to confirm):
+- A second hit on a flagship in the same roll, after its last cap fighter goes, is
+  confirmed by rolling one die per remaining hit.
+- Ships lost for a blocked retreat follow the same flagship rule.
+- Debris is not placed on a hex that already holds an asteroid field or planet.
 
 ## Escalation space features (reference site, for later)
 - Meteor storm: tiles enter on the first player's left on a three-dice roll at the
