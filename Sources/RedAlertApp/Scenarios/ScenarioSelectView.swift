@@ -81,7 +81,7 @@ struct ScenarioSelectView: View {
                         ForEach(group.1, id: \.self) { i in row(i) }
                     }
                     if scenarios.count == 1 {
-                        Text("Only the demonstration is installed. Put scenario files in ~/RedAlert/LocalContent/Scenarios or import them from the … menu.")
+                        Text("Only the demonstration is installed. Put scenario files in ~/RedAlertHD/LocalContent/Scenarios or import them from the … menu.")
                             .font(Palette.body(11)).foregroundStyle(Palette.dim).padding(14)
                     }
                     ForEach(ScenarioLibrary.loadErrors, id: \.self) {

@@ -47,7 +47,7 @@ Hard rules:
   identified. **Combat card star costs are not on the site** (all `null`).
 - The site's fetch limit allows about three pages at a time.
 - GitHub repository: https://github.com/logie-irl/RedAlertHD (created by the owner).
-  The Mac folder did not exist yet at the end of this entry.
+  Mac folder: `~/RedAlertHD` (connected to the session; first delivery made, awaiting the first build).
 
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play

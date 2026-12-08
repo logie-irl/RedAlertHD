@@ -363,7 +363,7 @@ final class ScenarioRulesTests: XCTestCase {
     // MARK: The rulebook scenarios on this Mac (skipped where they are not installed)
 
     func testInstalledScenariosLoadAndPlay() throws {
-        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("RedAlert/LocalContent/Scenarios")
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("RedAlertHD/LocalContent/Scenarios")
         guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil),
               !files.isEmpty else { throw XCTSkip("No local scenario files") }
         for url in files.filter({ $0.pathExtension == "json" }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {

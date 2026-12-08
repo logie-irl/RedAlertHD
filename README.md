@@ -19,7 +19,7 @@ is tracked in [RULES_IMPLEMENTATION.md](RULES_IMPLEMENTATION.md).
 ## Build
 
 ```sh
-cd ~/RedAlert
+cd ~/RedAlertHD
 swift build 2>&1 | grep -E "error|Build" | tail -40
 swift test 2>&1 | grep -E "error|failed|Executed" | tail -20
 VERSION=0.1 bash Tools/make-app.sh 2>&1 | grep -E "error|Build|Installed"

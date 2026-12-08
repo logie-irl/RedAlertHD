@@ -14,10 +14,10 @@ enum ScenarioLibrary {
         return base.appendingPathComponent("RedAlert/Scenarios", isDirectory: true)
     }
 
-    /// ~/RedAlert/LocalContent/Scenarios (next to the project, git-ignored).
+    /// ~/RedAlertHD/LocalContent/Scenarios (next to the project, git-ignored).
     static var projectFolder: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("RedAlert/LocalContent/Scenarios", isDirectory: true)
+            .appendingPathComponent("RedAlertHD/LocalContent/Scenarios", isDirectory: true)
     }
 
     private(set) static var loadErrors: [String] = []
