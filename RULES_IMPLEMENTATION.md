@@ -146,10 +146,10 @@ stored in my own words in `Data/`:
   command card (up to 4 units, may pass through friends) and a combat card (1 unit).
 
 ## Still needed from the owner's cards
-1. **Star costs to be checked.** The owner supplied a full table on 2026-12-08 and it
-   is entered in `Data/combat-cards.json`, but it came from another AI assistant
-   citing the reference site, whose pages show no star costs. Treat as provisional
-   until read off the physical cards.
+1. **Star costs: a spot check.** The owner supplied a full table on 2026-12-08,
+   read by another AI assistant from online images of the card faces; it is entered
+   in `Data/combat-cards.json`. The reference site's page text has no costs, so it
+   could not be checked here. A glance at a few physical cards would close this.
 2. A check of the entries marked `toConfirm` in the data files: Outflanked's
    count, the fire-back in Move, Combat, Move, how long a cloak lasts, and which
    baseline Warp Escape uses.

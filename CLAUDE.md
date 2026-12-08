@@ -59,8 +59,9 @@ Hard rules:
   both modules can be imported side by side during the change-over.
 - `FleetCore` 0.2 written blind (about 1,400 lines plus tests): see the "What the
   new rules module covers" section of RULES_IMPLEMENTATION.md. **Uncompiled.**
-- The owner supplied combat card star costs; they came from another AI assistant and
-  the cited site does not show costs, so they are stored as provisional.
+- The owner supplied combat card star costs, read by another AI assistant from online
+  images of the card faces. The site's page text has no costs (only the card image
+  does), so they could not be checked here; awaiting a spot check on physical cards.
 
 ## Known leftovers from The Great War
 - Every rules file in `GameCore`, all tests, the demonstration scenario, How to Play
